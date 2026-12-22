@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<!-- saved from url=(0079)file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desafio Técnico — Agenda Compartilhada (LWC)</title>
+  <script src="./Desafio Técnico — Agenda Compartilhada (LWC)_files/mermaid.min.js.transferir"></script>
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+       ============================================================ */
+    :root {
+      --bg:        #ffffff;
+      --bg-alt:    #fafafa;
+      --bg-code:   #1c1d22;
+      --text:      #1c1d22;
+      --text-mut:  #5b5b66;
+      --text-faint:#8c8c97;
+      --border:    #ececef;
+      --border-str:#dcdce1;
+      --code-text: #e8e8ee;
+
+      --accent:    #f7941e;
+      --accent-ink:#c2540a;
+      --accent-2:  #ec313c;
+      --accent-sft:#fff4ea;
+      --grad: linear-gradient(90deg, #fa9429 0%, #ec313c 100%);
+
+      --ok:   #15803d;  --ok-bg:   #f0fdf4;  --ok-bd:   #bbf7d0;
+      --warn: #b45309;  --warn-bg: #fffbeb;  --warn-bd: #fde68a;
+      --risk: #b91c1c;  --risk-bg: #fef2f2;  --risk-bd: #fecaca;
+      --info: #1d4ed8;  --info-bg: #eff6ff;  --info-bd: #bfdbfe;
+      --dec:  #6d28d9;  --dec-bg:  #f5f3ff;  --dec-bd:  #ddd6fe;
+
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow: 0 1px 2px rgba(28,29,34,.04), 0 4px 14px rgba(28,29,34,.05);
+      --sidebar-w: 290px;
+      --measure: 76ch;
+
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+      --fs-base: 15.5px;
+      --lh: 1.7;
+    }
+
+    /* ============================================================ RESET / BASE */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      font-size: var(--fs-base);
+      line-height: var(--lh);
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: var(--accent-ink); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ============================================================ LAYOUT */
+    .layout { display: flex; align-items: flex-start; }
+    .brand-bar { height: 3px; background: var(--grad); }
+    .brand {
+      font-weight: 800; font-size: 18px; letter-spacing: -.02em; margin: 0 0 22px;
+      background: var(--grad); -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sidebar {
+      position: sticky; top: 0;
+      width: var(--sidebar-w); flex-shrink: 0;
+      height: 100vh; overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--bg-alt);
+      padding: 28px 20px 40px;
+    }
+    .sidebar .doc-kind {
+      font-size: 11px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--accent-ink); margin-bottom: 4px;
+    }
+    .sidebar .doc-title {
+      font-size: 15px; font-weight: 600; line-height: 1.35;
+      margin: 0 0 22px; color: var(--text);
+    }
+    .toc-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--text-faint);
+      margin: 0 0 10px;
+    }
+    .toc { list-style: none; margin: 0; padding: 0; }
+    .toc li { margin: 0; }
+    .toc a {
+      display: block; padding: 5px 10px; border-radius: var(--radius);
+      color: var(--text-mut); font-size: 13.5px; line-height: 1.4;
+      border-left: 2px solid transparent;
+    }
+    .toc a:hover { background: var(--bg); color: var(--text); text-decoration: none; }
+    .toc a.active {
+      color: var(--accent-ink); background: var(--accent-sft);
+      border-left-color: var(--accent); font-weight: 500;
+    }
+    .toc .sub a { padding-left: 22px; font-size: 13px; }
+
+    .content {
+      flex: 1 1 auto; min-width: 0;
+      padding: 44px clamp(24px, 5vw, 72px) 120px;
+      max-width: calc(var(--measure) + 96px);
+    }
+
+    /* ============================================================ HEADER */
+    .doc-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px; margin-bottom: 40px;
+    }
+    .doc-header h1 {
+      font-size: 30px; line-height: 1.2; font-weight: 680;
+      letter-spacing: -.015em; margin: 0 0 6px;
+    }
+    .doc-header .subtitle { color: var(--text-mut); font-size: 16px; margin: 0 0 20px; }
+    .meta-grid { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+    .meta-chip {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      background: var(--bg-alt); border: 1px solid var(--border);
+      border-radius: 100px; padding: 4px 12px; font-size: 12.5px;
+    }
+    .meta-chip .k { color: var(--text-faint); }
+    .meta-chip .v { color: var(--text); font-weight: 500; }
+    .status {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 100px; padding: 4px 12px; font-size: 12.5px; font-weight: 600;
+    }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .status.draft    { color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+    .status.review   { color: var(--info); background: var(--info-bg); border: 1px solid var(--info-bd); }
+    .status.approved { color: var(--ok);   background: var(--ok-bg);   border: 1px solid var(--ok-bd); }
+
+    /* ============================================================ TYPOGRAPHY */
+    .content section { scroll-margin-top: 24px; }
+    h2 {
+      font-size: 22px; font-weight: 640; letter-spacing: -.01em;
+      margin: 52px 0 16px; padding-top: 8px;
+    }
+    h2:first-of-type { margin-top: 8px; }
+    h3 { font-size: 17px; font-weight: 620; margin: 32px 0 10px; }
+    h4 { font-size: 14.5px; font-weight: 600; margin: 22px 0 8px; color: var(--text-mut); }
+    p { margin: 0 0 14px; max-width: var(--measure); }
+    ul, ol { max-width: var(--measure); padding-left: 22px; margin: 0 0 16px; }
+    li { margin: 4px 0; }
+    .lead { font-size: 17px; color: var(--text-mut); }
+    hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+    .section-num { color: var(--text-faint); font-weight: 500; margin-right: .5em; }
+
+    blockquote {
+      margin: 20px 0; padding: 4px 0 4px 20px;
+      border-left: 3px solid var(--accent);
+      color: var(--text-mut); font-size: 16.5px; font-style: italic;
+      max-width: var(--measure);
+    }
+    blockquote p:last-child { margin-bottom: 0; }
+
+    /* ============================================================ CALLOUTS */
+    .callout {
+      border: 1px solid var(--border); border-left-width: 4px;
+      border-radius: var(--radius); padding: 13px 16px; margin: 16px 0;
+      background: var(--bg-alt); font-size: 14.5px;
+    }
+    .callout p:last-child { margin-bottom: 0; }
+    .callout .tag {
+      display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+    .callout.note     { border-left-color: var(--info); background: var(--info-bg); }
+    .callout.note     .tag { color: var(--info); }
+    .callout.premise  { border-left-color: var(--dec);  background: var(--dec-bg); }
+    .callout.premise  .tag { color: var(--dec); }
+    .callout.decision { border-left-color: var(--accent); background: var(--accent-sft); }
+    .callout.decision .tag { color: var(--accent-ink); }
+    .callout.warn     { border-left-color: var(--warn); background: var(--warn-bg); }
+    .callout.warn     .tag { color: var(--warn); }
+    .callout.risk     { border-left-color: var(--risk); background: var(--risk-bg); }
+    .callout.risk     .tag { color: var(--risk); }
+
+    /* ============================================================ CODE */
+    code:not([class*="language"]) {
+      font-family: var(--mono); font-size: .88em;
+      background: var(--bg-alt); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px; color: var(--text);
+    }
+    pre {
+      background: var(--bg-code); color: var(--code-text);
+      border-radius: var(--radius); padding: 16px 18px; overflow-x: auto;
+      font-family: var(--mono); font-size: 13px; line-height: 1.55;
+      margin: 16px 0; tab-size: 2;
+    }
+    pre code { font-family: inherit; background: none; border: none; padding: 0; color: inherit; }
+    .code-label {
+      font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+      text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 -8px;
+    }
+
+    /* ============================================================ TABLES */
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius); }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--bg-alt); text-align: left; font-weight: 600;
+      padding: 10px 14px; border-bottom: 1px solid var(--border-str);
+      white-space: nowrap;
+    }
+    tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:nth-child(even) { background: var(--bg-alt); }
+    tbody tr:last-child td { border-bottom: none; }
+    td code { white-space: nowrap; }
+    td.id-cell { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--accent-ink); }
+    td.num-cell { white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    /* ============================================================ ESCOPO IN/OUT */
+    .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+    .scope-col { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .scope-col.in  { border-top: 3px solid var(--ok); }
+    .scope-col.out { border-top: 3px solid var(--risk); }
+    .scope-col h4 { margin-top: 0; }
+    .scope-col ul { margin-bottom: 0; }
+
+    /* ============================================================ DETAILS */
+    details {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      margin: 14px 0; background: var(--bg-alt); overflow: hidden;
+    }
+    summary {
+      cursor: pointer; padding: 11px 16px; font-weight: 500; font-size: 14px;
+      list-style: none; user-select: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: "▸"; color: var(--text-faint); margin-right: 8px; display: inline-block; transition: transform .15s; }
+    details[open] summary::before { transform: rotate(90deg); }
+    details > :not(summary) { padding: 0 16px; }
+    details[open] > :not(summary):last-child { padding-bottom: 14px; }
+
+    /* ============================================================ MERMAID */
+    .mermaid {
+      margin: 20px 0; padding: 18px; background: var(--bg-alt);
+      border: 1px solid var(--border); border-radius: var(--radius); text-align: center;
+    }
+
+    /* ============================================================ CHECKLIST */
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { padding-left: 28px; position: relative; margin: 7px 0; }
+    .checklist li::before {
+      content: ""; position: absolute; left: 0; top: 3px;
+      width: 16px; height: 16px; border: 1.5px solid var(--border-str); border-radius: 4px;
+    }
+
+    /* ============================================================ MOBILE */
+    .menu-btn { display: none; }
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed; left: 0; top: 0; z-index: 50;
+        transform: translateX(-100%); transition: transform .2s ease;
+        box-shadow: var(--shadow);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-btn {
+        display: inline-flex; position: fixed; top: 14px; left: 14px; z-index: 60;
+        background: var(--bg); border: 1px solid var(--border-str); border-radius: var(--radius);
+        width: 40px; height: 40px; align-items: center; justify-content: center; cursor: pointer;
+        font-size: 18px; box-shadow: var(--shadow);
+      }
+      .content { padding-top: 64px; }
+      .scope { grid-template-columns: 1fr; }
+    }
+
+    /* ============================================================ PRINT (PDF) */
+    @media print {
+      .sidebar, .menu-btn, .brand-bar { display: none !important; }
+      .content { max-width: none; padding: 0; }
+      :root { --bg:#fff; --text:#000; --text-mut:#333; }
+      body { font-size: 11pt; }
+      h2 { page-break-after: avoid; }
+      pre, table, .callout, .mermaid, blockquote { page-break-inside: avoid; }
+      a { color: #000; text-decoration: underline; }
+      .meta-chip, .status { border-color: #999; }
+      details { page-break-inside: avoid; }
+      details > :not(summary) { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="brand-bar"></div>
+  <button class="menu-btn" aria-label="Menu" onclick="document.querySelector(&#39;.sidebar&#39;).classList.toggle(&#39;open&#39;)">≡</button>
+
+  <div class="layout">
+    <!-- ======================= SIDEBAR / TOC ======================= -->
+    <nav class="sidebar">
+      <p class="brand">INPULSO</p>
+      <div class="doc-kind">Desafio Técnico</div>
+      <p class="doc-title">Agenda Compartilhada — LWC</p>
+      <p class="toc-label">Conteúdo</p>
+      <ul class="toc">
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#sobre" class="">1. Sobre o desafio</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#problema" class="">2. O problema</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#rf" class="">3. Requisitos funcionais</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#rt" class="">4. Requisitos técnicos</a></li>
+        <li class="sub"><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#decomposicao">4.1 Decomposição</a></li>
+        <li class="sub"><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#lms">4.2 Message Channel</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#restricoes" class="">5. Restrições</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#investigacao" class="">6. Investigação exigida</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#entregaveis" class="">7. Entregáveis</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#contexto" class="">8. Contexto do repositório</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#partida" class="active">9. Ponto de partida</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#avaliacao">10. O que vamos olhar</a></li>
+        <li><a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#duvidas">11. Dúvidas</a></li>
+      </ul>
+    </nav>
+
+    <!-- ======================= CONTEÚDO ======================= -->
+    <main class="content">
+      <header class="doc-header">
+        <h1>Desafio Técnico — Agenda Compartilhada</h1>
+        <p class="subtitle">Arquitetura de componentes, biblioteca externa e UI com SLDS em Lightning Web Components.</p>
+        <div class="meta-grid">
+          <span class="meta-chip"><span class="k">Stack</span><span class="v">Salesforce · LWC · Apex</span></span>
+          <span class="meta-chip"><span class="k">Nível</span><span class="v">Pleno / Sênior</span></span>
+          <span class="meta-chip"><span class="k">Prazo</span><span class="v">2 semanas (≈ 16h efetivas)</span></span>
+          <span class="meta-chip"><span class="k">Entrega</span><span class="v">PR + demo de 5 min</span></span>
+          <span class="status review">Enunciado</span>
+        </div>
+      </header>
+
+      <!-- ===================== 1. SOBRE ===================== -->
+      <section id="sobre">
+        <h2><span class="section-num">1.</span>Sobre o desafio</h2>
+        <p class="lead">Este é um desafio de <strong>arquitetura</strong>, não de feature.</p>
+        <p>
+          A funcionalidade pedida é deliberadamente simples de descrever e difícil de estruturar
+          bem. Duas soluções podem atender 100% dos requisitos funcionais e ainda assim ser muito
+          diferentes uma da outra — a diferença está em como o código foi organizado, e é
+          exatamente aí que mora o aprendizado.
+        </p>
+        <div class="callout decision">
+          <span class="tag">Liberdade de desenho</span>
+          <p>
+            Fluxo, telas, navegação e experiência de uso são <strong>livres</strong>. Não existe
+            resposta certa de UX aqui. Existe necessidade atendida, e existe código que sobrevive
+            à próxima mudança.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================== 2. PROBLEMA ===================== -->
+      <section id="problema">
+        <h2><span class="section-num">2.</span>O problema</h2>
+        <blockquote>
+          <p>
+            "Preciso marcar uma reunião com 3 pessoas do time. Quero ver a agenda das três lado a
+            lado, achar um buraco em comum, marcar ali, e ser avisado se eu pisar em cima de algum
+            compromisso que já existe."
+          </p>
+        </blockquote>
+        <p>
+          Construa uma <strong>agenda compartilhada</strong> sobre o objeto padrão <code>Event</code>
+          (Compromisso) que resolva isso.
+        </p>
+      </section>
+
+      <!-- ===================== 3. RF ===================== -->
+      <section id="rf">
+        <h2><span class="section-num">3.</span>Requisitos funcionais</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Requisito</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="id-cell">RF01</td>
+                <td>O usuário visualiza compromissos em um calendário e navega entre períodos.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RF02</td>
+                <td>O usuário adiciona a agenda de outros usuários à visualização, <strong>mais de um simultaneamente</strong>, e consegue identificar de quem é cada compromisso.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RF03</td>
+                <td>O usuário liga e desliga a visualização de cada pessoa individualmente, sem perder as demais.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RF04</td>
+                <td>O usuário cria um compromisso com convidados sem sair da tela.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RF05</td>
+                <td>Ao definir o horário, o sistema avisa se ele conflita com compromisso de algum participante, informando quem está ocupado e com o quê.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RF06</td>
+                <td>Diante de um conflito, o usuário consegue resolvê-lo — seja escolhendo outro horário, seja confirmando conscientemente a sobreposição.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout note">
+          <span class="tag">Critério de pronto</span>
+          <p>
+            Um usuário que nunca viu a tela consegue marcar uma reunião com três pessoas sem manual
+            e sem ajuda. Como cada requisito é apresentado na interface é decisão sua.
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================== 4. RT ===================== -->
+      <section id="rt">
+        <h2><span class="section-num">4.</span>Requisitos técnicos</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Requisito</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="id-cell">RT01</td>
+                <td>Biblioteca de calendário <strong>externa</strong>, publicada como Static Resource e carregada via <code>lightning/platformResourceLoader</code>. A escolha da biblioteca é sua.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT02</td>
+                <td>A solução deve ser <strong>decomposta em vários LWC</strong>, cada um com uma responsabilidade nomeável em uma frase. Não há número mínimo — ver <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#decomposicao">4.1</a>.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT03</td>
+                <td>O componente que encapsula a biblioteca externa <strong>não pode acessar Apex nem conhecer o modelo de dados</strong>. Recebe dados prontos, desenha, emite eventos de interação.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT04</td>
+                <td>O componente de criação de compromisso deve <strong>funcionar sozinho</strong>, fora do contexto do calendário — ver <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#lms">4.2</a>.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT05</td>
+                <td>Pelo menos <strong>1 Lightning Message Channel</strong>, usado para o cenário descrito em <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#lms">4.2</a>.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT06</td>
+                <td>Pelo menos <strong>1 <code>CustomEvent</code></strong> com <code>detail</code>, <code>bubbles</code> e <code>composed</code> explícitos.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT07</td>
+                <td>Pelo menos <strong>1 propriedade <code>@api</code></strong> com setter reativo.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT08</td>
+                <td>Interface construída com componentes base do Lightning e classes utilitárias do SLDS. <strong>Teto de 40 linhas de CSS custom</strong> somando todos os <code>.css</code> do seu bundle.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT09</td>
+                <td>Regra de negócio de conflito não pode residir exclusivamente no client.</td>
+              </tr>
+              <tr>
+                <td class="id-cell">RT10</td>
+                <td>Cobertura de testes Apex <strong>≥ 85%</strong> nas classes novas, com asserts significativos e casos de borda.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="decomposicao">4.1 Sobre a decomposição <span style="color:var(--text-faint);font-weight:400;">(RT02)</span></h3>
+        <p>
+          Não pedimos um número de componentes. Pedimos que <strong>responsabilidades diferentes
+          morem em componentes diferentes</strong>.
+        </p>
+        <p>
+          Desenhar o calendário, buscar e filtrar quem aparece nele, e criar um compromisso são três
+          responsabilidades distintas: mudam por motivos diferentes, em momentos diferentes, e
+          possivelmente por pessoas diferentes. Quando isso acontece, é sinal de que devem ser
+          componentes separados.
+        </p>
+        <div class="callout decision">
+          <span class="tag">O teste</span>
+          <p>
+            Se você não consegue descrever o que um componente faz em uma frase, <strong>sem usar
+            "e"</strong>, ele está fazendo mais de uma coisa.
+          </p>
+        </div>
+        <p>
+          Um componente a mais custa pouco. Um componente que faz três coisas custa toda vez que
+          alguém precisa mexer nele.
+        </p>
+
+        <h4>Como RT03 se traduz em fluxo de dados</h4>
+        <div class="mermaid" data-processed="true"><svg id="mermaid-1786653835566" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" style="max-width: 913.5250244140625px;" viewBox="0 0 913.5250244140625 177" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#mermaid-1786653835566{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-1786653835566 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-1786653835566 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-1786653835566 .error-icon{fill:#552222;}#mermaid-1786653835566 .error-text{fill:#552222;stroke:#552222;}#mermaid-1786653835566 .edge-thickness-normal{stroke-width:1px;}#mermaid-1786653835566 .edge-thickness-thick{stroke-width:3.5px;}#mermaid-1786653835566 .edge-pattern-solid{stroke-dasharray:0;}#mermaid-1786653835566 .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-1786653835566 .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-1786653835566 .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-1786653835566 .marker{fill:#666;stroke:#666;}#mermaid-1786653835566 .marker.cross{stroke:#666;}#mermaid-1786653835566 svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#mermaid-1786653835566 p{margin:0;}#mermaid-1786653835566 .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#000000;}#mermaid-1786653835566 .cluster-label text{fill:#333;}#mermaid-1786653835566 .cluster-label span{color:#333;}#mermaid-1786653835566 .cluster-label span p{background-color:transparent;}#mermaid-1786653835566 .label text,#mermaid-1786653835566 span{fill:#000000;color:#000000;}#mermaid-1786653835566 .node rect,#mermaid-1786653835566 .node circle,#mermaid-1786653835566 .node ellipse,#mermaid-1786653835566 .node polygon,#mermaid-1786653835566 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#mermaid-1786653835566 .rough-node .label text,#mermaid-1786653835566 .node .label text,#mermaid-1786653835566 .image-shape .label,#mermaid-1786653835566 .icon-shape .label{text-anchor:middle;}#mermaid-1786653835566 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-1786653835566 .rough-node .label,#mermaid-1786653835566 .node .label,#mermaid-1786653835566 .image-shape .label,#mermaid-1786653835566 .icon-shape .label{text-align:center;}#mermaid-1786653835566 .node.clickable{cursor:pointer;}#mermaid-1786653835566 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#mermaid-1786653835566 .arrowheadPath{fill:#333333;}#mermaid-1786653835566 .edgePath .path{stroke:#666;stroke-width:1px;}#mermaid-1786653835566 .flowchart-link{stroke:#666;fill:none;}#mermaid-1786653835566 .edgeLabel{background-color:white;text-align:center;}#mermaid-1786653835566 .edgeLabel p{background-color:white;}#mermaid-1786653835566 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1786653835566 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#mermaid-1786653835566 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#mermaid-1786653835566 .cluster text{fill:#333;}#mermaid-1786653835566 .cluster span{color:#333;}#mermaid-1786653835566 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#mermaid-1786653835566 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#mermaid-1786653835566 rect.text{fill:none;stroke-width:0;}#mermaid-1786653835566 .icon-shape,#mermaid-1786653835566 .image-shape{background-color:white;text-align:center;}#mermaid-1786653835566 .icon-shape p,#mermaid-1786653835566 .image-shape p{background-color:white;padding:2px;}#mermaid-1786653835566 .icon-shape .label rect,#mermaid-1786653835566 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1786653835566 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#mermaid-1786653835566 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#mermaid-1786653835566 .node .neo-node{stroke:#999;}#mermaid-1786653835566 [data-look="neo"].node rect,#mermaid-1786653835566 [data-look="neo"].cluster rect,#mermaid-1786653835566 [data-look="neo"].node polygon{stroke:url(#mermaid-1786653835566-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835566 [data-look="neo"].swimlane.cluster rect{filter:none;}#mermaid-1786653835566 [data-look="neo"].node path{stroke:url(#mermaid-1786653835566-gradient);stroke-width:1px;}#mermaid-1786653835566 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835566 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#mermaid-1786653835566 [data-look="neo"].node circle{stroke:url(#mermaid-1786653835566-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835566 [data-look="neo"].node circle .state-start{fill:#000000;}#mermaid-1786653835566 [data-look="neo"].icon-shape .icon{fill:url(#mermaid-1786653835566-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835566 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#mermaid-1786653835566-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835566 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="mermaid-1786653835566_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="mermaid-1786653835566_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835566_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835566_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835566_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835566_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="mermaid-1786653835566_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M95.527,81L100.955,77.333C106.384,73.667,117.242,66.333,126.171,62.667C135.1,59,142.1,59,145.6,59L149.1,59" id="mermaid-1786653835566-L_APEX_CONT_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_APEX_CONT_0" data-points="W3sieCI6OTUuNTI2NTI5NDI4OTEwMjQsInkiOjgxfSx7IngiOjEyOC4wOTk5OTg0NzQxMjExLCJ5Ijo1OX0seyJ4IjoxNTMuMDk5OTk4NDc0MTIxMSwieSI6NTl9XQ==" data-look="classic" marker-end="url(#mermaid-1786653835566_flowchart-v2-pointEnd)"></path><path d="M413.1,47.524L432.969,45.77C452.837,44.016,492.575,40.508,531.662,43.047C570.749,45.586,609.185,54.172,628.403,58.465L647.621,62.758" id="mermaid-1786653835566-L_CONT_WRAP_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_CONT_WRAP_0" data-points="W3sieCI6NDEzLjA5OTk5ODQ3NDEyMTEsInkiOjQ3LjUyMzg1MDE5ODE2OTA5fSx7IngiOjUzMi4zMTI1LCJ5IjozN30seyJ4Ijo2NTEuNTI1MDAxNTI1ODc4OSwieSI6NjMuNjMwMTk3NjY3ODIzMDU1fV0=" data-look="classic" marker-end="url(#mermaid-1786653835566_flowchart-v2-pointEnd)"></path><path d="M651.525,92L631.656,92C611.788,92,572.05,92,532.973,89.457C493.897,86.913,455.481,81.826,436.273,79.283L417.065,76.739" id="mermaid-1786653835566-L_WRAP_CONT_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WRAP_CONT_0" data-points="W3sieCI6NjUxLjUyNTAwMTUyNTg3ODksInkiOjkyfSx7IngiOjUzMi4zMTI1LCJ5Ijo5Mn0seyJ4Ijo0MTMuMDk5OTk4NDc0MTIxMSwieSI6NzYuMjE0MjI0NzAyNzQ2MzZ9XQ==" data-look="classic" marker-end="url(#mermaid-1786653835566_flowchart-v2-pointEnd)"></path><path d="M651.525,125.528L631.656,130.773C611.788,136.019,572.05,146.509,510.646,151.755C449.242,157,366.171,157,298.802,157C231.433,157,179.767,157,149.057,153.706C118.347,150.413,108.594,143.826,103.718,140.532L98.841,137.239" id="mermaid-1786653835566-L_WRAP_APEX_0" class=" edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_WRAP_APEX_0" data-points="W3sieCI6NjUxLjUyNTAwMTUyNTg3ODksInkiOjEyNS41Mjc5NDgyMTA3NTQ1N30seyJ4Ijo1MzIuMzEyNSwieSI6MTU3fSx7IngiOjI4My4wOTk5OTg0NzQxMjExLCJ5IjoxNTd9LHsieCI6MTI4LjA5OTk5ODQ3NDEyMTEsInkiOjE1N30seyJ4Ijo5NS41MjY1Mjk0Mjg5MTAyNCwieSI6MTM1fV0=" data-look="classic" marker-end="url(#mermaid-1786653835566_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_APEX_CONT_0" transform="translate(0, 0)"><foreignobject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "></span></div></foreignobject></g></g><g class="edgeLabel" transform="translate(532.3125, 37)"><g class="label" data-id="L_CONT_WRAP_0" transform="translate(-82.32500457763672, -12)"><foreignobject width="164.65000915527344" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "><p>dados prontos via @api</p></span></div></foreignobject></g></g><g class="edgeLabel" transform="translate(532.3125, 92)"><g class="label" data-id="L_WRAP_CONT_0" transform="translate(-94.2125015258789, -12)"><foreignobject width="188.4250030517578" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "><p>CustomEvent de interação</p></span></div></foreignobject></g></g><g class="edgeLabel" transform="translate(283.0999984741211, 157)"><g class="label" data-id="L_WRAP_APEX_0" transform="translate(-29.631250381469727, -12)"><foreignobject width="59.26250076293945" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "><p>proibido</p></span></div></foreignobject></g></g></g><g class="nodes"><g class="node default  " id="mermaid-1786653835566-flowchart-APEX-0" data-look="classic" transform="translate(55.54999923706055, 108)"><rect class="basic label-container" style="" x="-47.55000114440918" y="-27" width="95.10000228881836" height="54"></rect><g class="label" style="" transform="translate(-17.55000114440918, -12)"><rect></rect><foreignobject width="35.10000228881836" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Apex</p></span></div></foreignobject></g></g><g class="node default  " id="mermaid-1786653835566-flowchart-CONT-1" data-look="classic" transform="translate(283.0999984741211, 59)"><rect class="basic label-container" style="" x="-130" y="-51" width="260" height="102"></rect><g class="label" style="" transform="translate(-100, -36)"><rect></rect><foreignobject width="200" height="72"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel "><p>Componente que orquestra<br>(conhece o modelo de dados)</p></span></div></foreignobject></g></g><g class="node default  " id="mermaid-1786653835566-flowchart-WRAP-3" data-look="classic" transform="translate(778.5250015258789, 92)"><rect class="basic label-container" style="" x="-127" y="-39" width="254" height="78"></rect><g class="label" style="" transform="translate(-97, -24)"><rect></rect><foreignobject width="194" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Componente que embrulha<br>a biblioteca externa</p></span></div></foreignobject></g></g></g></g></g><defs><filter id="mermaid-1786653835566-drop-shadow" height="130%" width="130%"><fedropshadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></fedropshadow></filter></defs><defs><filter id="mermaid-1786653835566-drop-shadow-small" height="150%" width="150%"><fedropshadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></fedropshadow></filter></defs><lineargradient id="mermaid-1786653835566-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></lineargradient></svg></div>
+
+        <h3 id="lms">4.2 Sobre o Message Channel <span style="color:var(--text-faint);font-weight:400;">(RT04, RT05)</span></h3>
+        <p>
+          O componente de criar compromisso não é uma parte do calendário — é uma funcionalidade
+          por si só. Ele precisa atender aos dois cenários:
+        </p>
+        <div class="scope">
+          <div class="scope-col in">
+            <h4>Cenário A — Sozinho</h4>
+            <p style="margin-bottom:0;font-size:14px;">
+              Colocado numa record page de Conta, de Oportunidade, ou em qualquer lugar onde não
+              exista calendário nenhum, ele funciona normalmente: abre, valida, verifica conflito,
+              salva.
+            </p>
+          </div>
+          <div class="scope-col in">
+            <h4>Cenário B — Ao lado do calendário</h4>
+            <p style="margin-bottom:0;font-size:14px;">
+              Na mesma App Page, salvar um compromisso faz o calendário <strong>se atualizar
+              sozinho</strong>, sem refresh de página e sem que os dois componentes se conheçam.
+            </p>
+          </div>
+        </div>
+        <div class="mermaid" data-processed="true"><svg id="mermaid-1786653835631" width="100%" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="flowchart" style="max-width: 1323.742431640625px;" viewBox="0 0 1323.742431640625 140" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#mermaid-1786653835631{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-1786653835631 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-1786653835631 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-1786653835631 .error-icon{fill:#552222;}#mermaid-1786653835631 .error-text{fill:#552222;stroke:#552222;}#mermaid-1786653835631 .edge-thickness-normal{stroke-width:1px;}#mermaid-1786653835631 .edge-thickness-thick{stroke-width:3.5px;}#mermaid-1786653835631 .edge-pattern-solid{stroke-dasharray:0;}#mermaid-1786653835631 .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-1786653835631 .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-1786653835631 .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-1786653835631 .marker{fill:#666;stroke:#666;}#mermaid-1786653835631 .marker.cross{stroke:#666;}#mermaid-1786653835631 svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#mermaid-1786653835631 p{margin:0;}#mermaid-1786653835631 .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#000000;}#mermaid-1786653835631 .cluster-label text{fill:#333;}#mermaid-1786653835631 .cluster-label span{color:#333;}#mermaid-1786653835631 .cluster-label span p{background-color:transparent;}#mermaid-1786653835631 .label text,#mermaid-1786653835631 span{fill:#000000;color:#000000;}#mermaid-1786653835631 .node rect,#mermaid-1786653835631 .node circle,#mermaid-1786653835631 .node ellipse,#mermaid-1786653835631 .node polygon,#mermaid-1786653835631 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#mermaid-1786653835631 .rough-node .label text,#mermaid-1786653835631 .node .label text,#mermaid-1786653835631 .image-shape .label,#mermaid-1786653835631 .icon-shape .label{text-anchor:middle;}#mermaid-1786653835631 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-1786653835631 .rough-node .label,#mermaid-1786653835631 .node .label,#mermaid-1786653835631 .image-shape .label,#mermaid-1786653835631 .icon-shape .label{text-align:center;}#mermaid-1786653835631 .node.clickable{cursor:pointer;}#mermaid-1786653835631 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#mermaid-1786653835631 .arrowheadPath{fill:#333333;}#mermaid-1786653835631 .edgePath .path{stroke:#666;stroke-width:1px;}#mermaid-1786653835631 .flowchart-link{stroke:#666;fill:none;}#mermaid-1786653835631 .edgeLabel{background-color:white;text-align:center;}#mermaid-1786653835631 .edgeLabel p{background-color:white;}#mermaid-1786653835631 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1786653835631 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#mermaid-1786653835631 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#mermaid-1786653835631 .cluster text{fill:#333;}#mermaid-1786653835631 .cluster span{color:#333;}#mermaid-1786653835631 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#mermaid-1786653835631 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#mermaid-1786653835631 rect.text{fill:none;stroke-width:0;}#mermaid-1786653835631 .icon-shape,#mermaid-1786653835631 .image-shape{background-color:white;text-align:center;}#mermaid-1786653835631 .icon-shape p,#mermaid-1786653835631 .image-shape p{background-color:white;padding:2px;}#mermaid-1786653835631 .icon-shape .label rect,#mermaid-1786653835631 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#mermaid-1786653835631 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#mermaid-1786653835631 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#mermaid-1786653835631 .node .neo-node{stroke:#999;}#mermaid-1786653835631 [data-look="neo"].node rect,#mermaid-1786653835631 [data-look="neo"].cluster rect,#mermaid-1786653835631 [data-look="neo"].node polygon{stroke:url(#mermaid-1786653835631-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835631 [data-look="neo"].swimlane.cluster rect{filter:none;}#mermaid-1786653835631 [data-look="neo"].node path{stroke:url(#mermaid-1786653835631-gradient);stroke-width:1px;}#mermaid-1786653835631 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835631 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#mermaid-1786653835631 [data-look="neo"].node circle{stroke:url(#mermaid-1786653835631-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835631 [data-look="neo"].node circle .state-start{fill:#000000;}#mermaid-1786653835631 [data-look="neo"].icon-shape .icon{fill:url(#mermaid-1786653835631-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835631 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#mermaid-1786653835631-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#mermaid-1786653835631 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="mermaid-1786653835631_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="mermaid-1786653835631_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835631_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835631_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835631_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="mermaid-1786653835631_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="mermaid-1786653835631_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"></g><g class="edgeLabels"></g><g class="nodes"><g class="root" transform="translate(0, 0)"><g class="clusters"><g class="cluster " id="mermaid-1786653835631-B" data-look="classic"><rect style="" x="8" y="8" width="817.9924736022949" height="124"></rect><g class="cluster-label " transform="translate(300.51498222351074, 8)"><foreignobject width="232.96250915527344" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel "><p>Cenário B — App Page da Agenda</p></span></div></foreignobject></g></g></g><g class="edgePaths"><path d="M238.188,70L248.694,70C259.2,70,280.213,70,300.642,70.078C321.071,70.156,340.917,70.312,350.84,70.39L360.763,70.469" id="mermaid-1786653835631-L_F2_MC_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F2_MC_0" data-points="W3sieCI6MjM4LjE4NzUsInkiOjcwfSx7IngiOjMwMS4yMjUwMDAzODE0Njk3LCJ5Ijo3MH0seyJ4IjozNjQuNzYyNTAwNzYyOTM5NiwieSI6NzAuNX1d" data-look="classic" marker-end="url(#mermaid-1786653835631_flowchart-v2-pointEnd)"></path><path d="M510.167,70.5L521.914,70.417C533.661,70.333,557.155,70.167,580.065,70.083C602.976,70,625.303,70,636.466,70L647.63,70" id="mermaid-1786653835631-L_MC_CAL_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_MC_CAL_0" data-points="W3sieCI6NTEwLjE2NzQ2NjI0NjUyNTQsInkiOjcwLjV9LHsieCI6NTgwLjY0ODcxOTc4NzU5NzcsInkiOjcwfSx7IngiOjY1MS42Mjk5NzA1NTA1MzcxLCJ5Ijo3MH1d" data-look="classic" marker-end="url(#mermaid-1786653835631_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(301.2250003814697, 70)"><g class="label" data-id="L_F2_MC_0" transform="translate(-25.537500381469727, -12)"><foreignobject width="51.07500076293945" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "><p>publish</p></span></div></foreignobject></g></g><g class="edgeLabel" transform="translate(580.6487197875977, 70)"><g class="label" data-id="L_MC_CAL_0" transform="translate(-33.48125076293945, -12)"><foreignobject width="66.9625015258789" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "><p>subscribe</p></span></div></foreignobject></g></g></g><g class="nodes"><g class="node default  " id="mermaid-1786653835631-flowchart-F2-2" data-look="classic" transform="translate(141.84375, 70)"><rect class="basic label-container" style="" x="-96.34375" y="-27" width="192.6875" height="54"></rect><g class="label" style="" transform="translate(-66.34375, -12)"><rect></rect><foreignobject width="132.6875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Criar compromisso</p></span></div></foreignobject></g></g><g class="node default  " id="mermaid-1786653835631-flowchart-MC-3" data-look="classic" transform="translate(436.9649848937988, 70)"><g class="basic label-container outer-path"><path d="M-53.212501525878906 -19.5 C-25.706000774698285 -19.5, 1.8004999764823353 -19.5, 53.212501525878906 -19.5 C53.212501525878906 -19.5, 53.212501525878906 -19.5, 53.212501525878906 -19.5 C53.582315373242466 -19.488140789714038, 53.952129220606025 -19.476281579428075, 54.461870815502806 -19.45993515863156 C54.785873007995825 -19.428679056791403, 55.10987520048885 -19.39742295495125, 55.70610617872677 -19.3399052695533 C55.95512099951345 -19.299646484467285, 56.20413582030012 -19.259387699381275, 56.940094785555665 -19.140403561325776 C57.319932496947665 -19.053708082373262, 57.69977020833966 -18.967012603420752, 58.1587659121143 -18.862249829261074 C58.439447894381836 -18.77894489025386, 58.720129876649374 -18.695639951246644, 59.35711177733951 -18.50658706670804 C59.65862090212835 -18.395628921665953, 59.960130026917184 -18.284670776623862, 60.5302081210267 -18.074876768247425 C60.94944229521364 -17.889294235474786, 61.36867646940059 -17.703711702702147, 61.67323443867129 -17.568892924097174 C61.99400375632428 -17.40154777654016, 62.31477307397728 -17.234202628983148, 62.78149378995569 -16.990714730406097 C63.11415026846451 -16.789056418227588, 63.44680674697334 -16.58739810604908, 63.85043209948461 -16.342718045390892 C64.2502310444291 -16.063835608415005, 64.65002998937358 -15.784953171439117, 64.87565687045762 -15.627565626425154 C65.18802598792901 -15.378459567733037, 65.5003951054004 -15.129353509040918, 65.85295523438077 -14.848196188198123 C66.1120332932192 -14.612908349990871, 66.37111135205762 -14.37762051178362, 66.7783112626469 -14.007812326905688 C67.0580092026088 -13.719001240267085, 67.33770714257071 -13.430190153628482, 67.64792246884755 -13.10986736009568 C67.90477173363016 -12.808157598544842, 68.16162099841276 -12.506447836994, 68.45821543400548 -12.158051136245305 C68.64745657496326 -11.90448524758449, 68.83669771592103 -11.650919358923671, 69.20586049051954 -11.156274872382312 C69.45017389199172 -10.78094388038685, 69.69448729346391 -10.405612888391389, 69.88778540448315 -10.108655082055241 C70.01771545737411 -9.877951116302812, 70.14764551026506 -9.647247150550383, 70.50118800015241 -9.019496659696287 C70.64192467169582 -8.727253949954017, 70.78266134323924 -8.435011240211747, 71.04354767468725 -7.893275190886684 C71.16075076930287 -7.603781281218435, 71.27795386391847 -7.3142873715501855, 71.51263575584923 -6.734618561215508 C71.64402379842919 -6.338898710806386, 71.77541184100916 -5.943178860397263, 71.9065246600938 -5.548287939305138 C71.98720359957865 -5.24062417657581, 72.0678825390635 -4.932960413846483, 72.22359581342447 -4.339158212148133 C72.29772459912259 -3.9585225647126916, 72.37185338482071 -3.57788691727725, 72.46254630246068 -3.1121979531509023 C72.50440164569353 -2.7875761763092726, 72.54625698892639 -2.462954399467643, 72.62239422838827 -1.872449005199798 C72.63952750882228 -1.6055843327050605, 72.65666078925629 -1.338719660210323, 72.70248274179232 -0.6250057626472757 C72.70248274179232 -0.2301437984338897, 72.70248274179232 0.16471816577949627, 72.70248274179232 0.625005762647271 C72.68318259376332 0.9256211469981243, 72.66388244573432 1.2262365313489774, 72.62239422838827 1.8724490051997846 C72.56855699585792 2.2899999493411283, 72.51471976332758 2.7075508934824724, 72.46254630246068 3.1121979531508885 C72.40575851441359 3.40379124266944, 72.3489707263665 3.695384532187992, 72.22359581342447 4.339158212148129 C72.15371399771436 4.60564786242127, 72.08383218200426 4.87213751269441, 71.9065246600938 5.548287939305125 C71.81195604746537 5.833113533079694, 71.71738743483697 6.117939126854263, 71.51263575584923 6.734618561215495 C71.40231524908137 7.007112345834019, 71.2919947423135 7.279606130452544, 71.04354767468725 7.893275190886679 C70.89116259302152 8.209706073483973, 70.7387775113558 8.526136956081267, 70.50118800015241 9.019496659696284 C70.29838811271259 9.379588395561107, 70.09558822527276 9.739680131425931, 69.88778540448315 10.108655082055236 C69.67419263379004 10.436790935529634, 69.46059986309692 10.764926789004033, 69.20586049051956 11.156274872382301 C68.94652232841196 11.503764383413886, 68.68718416630435 11.85125389444547, 68.4582154340055 12.158051136245302 C68.28426304660462 12.362385508657619, 68.11031065920373 12.566719881069934, 67.64792246884757 13.10986736009567 C67.46981831180224 13.293774524868201, 67.29171415475693 13.47768168964073, 66.7783112626469 14.007812326905684 C66.49153492784959 14.26825500648258, 66.20475859305228 14.528697686059475, 65.8529552343808 14.848196188198111 C65.53944303104359 15.098213827449419, 65.22593082770639 15.348231466700726, 64.87565687045762 15.627565626425152 C64.58345599529349 15.831392307767635, 64.29125512012935 16.035218989110117, 63.850432099484614 16.34271804539089 C63.48231108082217 16.56587517022329, 63.114190062159736 16.78903229505569, 62.78149378995569 16.990714730406093 C62.493261734954366 17.14108520887884, 62.20502967995305 17.291455687351586, 61.673234438671294 17.56889292409717 C61.37800626572431 17.69958167862821, 61.082778092777325 17.830270433159246, 60.53020812102671 18.07487676824742 C60.07519156707061 18.24232706623018, 59.62017501311451 18.409777364212943, 59.357111777339526 18.506587066708033 C58.97627355860015 18.619617850969277, 58.59543533986077 18.73264863523052, 58.15876591211432 18.86224982926107 C57.80746983569717 18.942430866282148, 57.45617375928001 19.022611903303225, 56.94009478555567 19.140403561325773 C56.664081964292215 19.18502717375625, 56.388069143028765 19.229650786186728, 55.706106178726785 19.3399052695533 C55.26519186125985 19.382439743482283, 54.824277543792924 19.424974217411272, 54.461870815502806 19.45993515863156 C54.077804801594056 19.472251408158467, 53.693738787685305 19.484567657685375, 53.21250152587891 19.5 C53.21250152587891 19.5, 53.212501525878906 19.5, 53.212501525878906 19.5 C11.238060768678544 19.5, -30.73637998852182 19.5, -53.2125015258789 19.5 C-53.56059445980845 19.488837337130672, -53.908687393738006 19.477674674261344, -54.4618708155028 19.45993515863156 C-54.91901277353413 19.415835223733918, -55.37615473156546 19.371735288836277, -55.70610617872678 19.3399052695533 C-55.99574162143833 19.2930792573321, -56.28537706414987 19.2462532451109, -56.940094785555665 19.140403561325773 C-57.28807717605306 19.06097885149206, -57.63605956655045 18.981554141658343, -58.15876591211429 18.862249829261074 C-58.56355189709438 18.74211147368398, -58.968337882074465 18.621973118106883, -59.3571117773395 18.506587066708043 C-59.6023831619155 18.41632492992025, -59.8476545464915 18.326062793132458, -60.5302081210267 18.074876768247425 C-60.98655747856502 17.87286444478793, -61.442906836103326 17.670852121328437, -61.67323443867129 17.568892924097174 C-61.9313140915514 17.434252934497525, -62.18939374443151 17.299612944897877, -62.78149378995569 16.990714730406097 C-63.083252521079984 16.80778681426741, -63.38501125220427 16.62485889812872, -63.85043209948459 16.3427180453909 C-64.06107314981611 16.19578396718374, -64.27171420014763 16.04884988897658, -64.87565687045762 15.627565626425156 C-65.11616576779531 15.435766181008901, -65.35667466513299 15.243966735592645, -65.85295523438077 14.848196188198125 C-66.13343562871555 14.59347131516785, -66.41391602305033 14.338746442137575, -66.77831126264688 14.007812326905697 C-67.04277253968027 13.734734345694072, -67.30723381671366 13.461656364482447, -67.64792246884755 13.109867360095677 C-67.97023915759253 12.731255837156686, -68.29255584633749 12.352644314217695, -68.45821543400548 12.158051136245307 C-68.68866879799911 11.8492646232272, -68.91912216199276 11.54047811020909, -69.20586049051954 11.156274872382316 C-69.47119808679041 10.748645071389278, -69.73653568306129 10.341015270396243, -69.88778540448315 10.108655082055249 C-70.02829497585698 9.859166109944065, -70.16880454723082 9.60967713783288, -70.50118800015241 9.019496659696289 C-70.68829327013864 8.63096856315843, -70.87539854012488 8.24244046662057, -71.04354767468725 7.893275190886686 C-71.1460232312709 7.640158584894946, -71.24849878785456 7.3870419789032065, -71.51263575584923 6.73461856121551 C-71.64035005733392 6.349963433654208, -71.76806435881859 5.965308306092907, -71.9065246600938 5.5482879393051325 C-72.02851150280705 5.083099238607431, -72.15049834552029 4.61791053790973, -72.22359581342447 4.339158212148136 C-72.31597690492372 3.864800832050066, -72.40835799642298 3.390443451951996, -72.46254630246068 3.112197953150904 C-72.52208798807469 2.6504043973644147, -72.5816296736887 2.1886108415779253, -72.62239422838827 1.872449005199809 C-72.64240971206374 1.5606916907467667, -72.6624251957392 1.2489343762937244, -72.70248274179232 0.6250057626472781 C-72.70248274179232 0.15605761293620296, -72.70248274179232 -0.3128905367748722, -72.70248274179232 -0.6250057626472687 C-72.68601510767672 -0.8815024564326813, -72.66954747356114 -1.137999150218094, -72.62239422838827 -1.8724490051997822 C-72.57017074182997 -2.277484054252099, -72.51794725527166 -2.6825191033044167, -72.46254630246068 -3.112197953150895 C-72.36955749817075 -3.5896758099889645, -72.27656869388082 -4.067153666827034, -72.22359581342447 -4.339158212148126 C-72.11113903690286 -4.7680046401002905, -71.99868226038124 -5.196851068052455, -71.9065246600938 -5.548287939305123 C-71.78479439231371 -5.914920110774464, -71.66306412453362 -6.281552282243805, -71.51263575584923 -6.734618561215485 C-71.35616890978086 -7.121094696085039, -71.1997020637125 -7.507570830954593, -71.04354767468725 -7.893275190886676 C-70.87163096707577 -8.25026391267016, -70.69971425946432 -8.607252634453644, -70.50118800015241 -9.019496659696282 C-70.26837549381015 -9.432878839529579, -70.03556298746791 -9.846261019362876, -69.88778540448315 -10.108655082055243 C-69.71483687041311 -10.374350473570889, -69.54188833634306 -10.640045865086533, -69.20586049051954 -11.156274872382308 C-68.98148273466246 -11.456920623996723, -68.75710497880539 -11.757566375611137, -68.4582154340055 -12.158051136245302 C-68.20147284488745 -12.459635590490532, -67.94473025576941 -12.761220044735762, -67.64792246884757 -13.10986736009567 C-67.40270782491233 -13.363071612455489, -67.15749318097707 -13.616275864815307, -66.7783112626469 -14.007812326905677 C-66.54126360192681 -14.223092740434247, -66.30421594120673 -14.438373153962816, -65.8529552343808 -14.848196188198107 C-65.49525285123461 -15.133454319897012, -65.1375504680884 -15.418712451595917, -64.87565687045762 -15.627565626425149 C-64.58324356343576 -15.831540491035561, -64.29083025641388 -16.035515355645973, -63.85043209948462 -16.342718045390885 C-63.559524866014115 -16.519067719881367, -63.26861763254361 -16.695417394371848, -62.7814937899557 -16.99071473040609 C-62.53591102791527 -17.118835100059314, -62.29032826587484 -17.24695546971254, -61.673234438671294 -17.56889292409717 C-61.259111219617445 -17.752212988643485, -60.844988000563596 -17.9355330531898, -60.53020812102671 -18.07487676824742 C-60.07859529581726 -18.24107446258769, -59.62698247060781 -18.407272156927963, -59.357111777339526 -18.506587066708033 C-58.990164463970366 -18.615495103170247, -58.62321715060121 -18.72440313963246, -58.15876591211432 -18.862249829261067 C-57.770066610013615 -18.95096790846556, -57.38136730791291 -19.03968598767005, -56.94009478555567 -19.140403561325773 C-56.57080945346949 -19.200106749966945, -56.20152412138331 -19.259809938608118, -55.706106178726785 -19.3399052695533 C-55.271282838576276 -19.381852154226042, -54.83645949842577 -19.423799038898785, -54.461870815502806 -19.45993515863156 C-54.12163502840525 -19.470845858094993, -53.781399241307696 -19.481756557558427, -53.21250152587891 -19.5 C-53.21250152587891 -19.5, -53.212501525878906 -19.5, -53.212501525878906 -19.5" stroke="none" stroke-width="0" fill="#eee" style=""></path><path d="M-53.212501525878906 -19.5 C-16.403425061348656 -19.5, 20.405651403181594 -19.5, 53.212501525878906 -19.5 M-53.212501525878906 -19.5 C-14.577096424648168 -19.5, 24.05830867658257 -19.5, 53.212501525878906 -19.5 M53.212501525878906 -19.5 C53.212501525878906 -19.5, 53.212501525878906 -19.5, 53.212501525878906 -19.5 M53.212501525878906 -19.5 C53.212501525878906 -19.5, 53.212501525878906 -19.5, 53.212501525878906 -19.5 M53.212501525878906 -19.5 C53.62766624782298 -19.48668647543636, 54.04283096976705 -19.473372950872726, 54.461870815502806 -19.45993515863156 M53.212501525878906 -19.5 C53.647001657573675 -19.48606642647975, 54.08150178926844 -19.4721328529595, 54.461870815502806 -19.45993515863156 M54.461870815502806 -19.45993515863156 C54.90852079613883 -19.416847372174793, 55.355170776774855 -19.37375958571803, 55.70610617872677 -19.3399052695533 M54.461870815502806 -19.45993515863156 C54.71862034820454 -19.435166839998313, 54.97536988090628 -19.410398521365067, 55.70610617872677 -19.3399052695533 M55.70610617872677 -19.3399052695533 C55.969401566796485 -19.297337713096418, 56.2326969548662 -19.254770156639538, 56.940094785555665 -19.140403561325776 M55.70610617872677 -19.3399052695533 C56.02101007852055 -19.28899404915086, 56.33591397831432 -19.238082828748418, 56.940094785555665 -19.140403561325776 M56.940094785555665 -19.140403561325776 C57.23146029306484 -19.073901285574433, 57.52282580057401 -19.00739900982309, 58.1587659121143 -18.862249829261074 M56.940094785555665 -19.140403561325776 C57.426319565521055 -19.02942592821189, 57.912544345486445 -18.918448295098003, 58.1587659121143 -18.862249829261074 M58.1587659121143 -18.862249829261074 C58.61606214496497 -18.726526707747905, 59.07335837781565 -18.59080358623473, 59.35711177733951 -18.50658706670804 M58.1587659121143 -18.862249829261074 C58.469071643529205 -18.770152717005153, 58.77937737494411 -18.678055604749233, 59.35711177733951 -18.50658706670804 M59.35711177733951 -18.50658706670804 C59.80572416474236 -18.341493561216343, 60.254336552145205 -18.176400055724645, 60.5302081210267 -18.074876768247425 M59.35711177733951 -18.50658706670804 C59.62584511352338 -18.40769071484865, 59.89457844970725 -18.308794362989257, 60.5302081210267 -18.074876768247425 M60.5302081210267 -18.074876768247425 C60.94372734816848 -17.891824073003797, 61.35724657531026 -17.708771377760172, 61.67323443867129 -17.568892924097174 M60.5302081210267 -18.074876768247425 C60.97558979175476 -17.87771951439396, 61.42097146248282 -17.680562260540498, 61.67323443867129 -17.568892924097174 M61.67323443867129 -17.568892924097174 C62.056411441794225 -17.36898972700452, 62.43958844491716 -17.16908652991187, 62.78149378995569 -16.990714730406097 M61.67323443867129 -17.568892924097174 C62.091906263756584 -17.350472101122275, 62.51057808884189 -17.13205127814738, 62.78149378995569 -16.990714730406097 M62.78149378995569 -16.990714730406097 C63.14704818604611 -16.76911350726, 63.51260258213654 -16.5475122841139, 63.85043209948461 -16.342718045390892 M62.78149378995569 -16.990714730406097 C63.091369250141895 -16.80286640541088, 63.40124471032811 -16.615018080415666, 63.85043209948461 -16.342718045390892 M63.85043209948461 -16.342718045390892 C64.0601287916237 -16.19644271057816, 64.26982548376279 -16.050167375765426, 64.87565687045762 -15.627565626425154 M63.85043209948461 -16.342718045390892 C64.24704022596963 -16.066061385244026, 64.64364835245465 -15.789404725097157, 64.87565687045762 -15.627565626425154 M64.87565687045762 -15.627565626425154 C65.08753064827981 -15.45860192680997, 65.299404426102 -15.28963822719479, 65.85295523438077 -14.848196188198123 M64.87565687045762 -15.627565626425154 C65.26128698555588 -15.320035871682629, 65.64691710065415 -15.012506116940102, 65.85295523438077 -14.848196188198123 M65.85295523438077 -14.848196188198123 C66.21888490880177 -14.515868539857612, 66.58481458322275 -14.1835408915171, 66.7783112626469 -14.007812326905688 M65.85295523438077 -14.848196188198123 C66.11744894807526 -14.607989995540963, 66.38194266176977 -14.367783802883803, 66.7783112626469 -14.007812326905688 M66.7783112626469 -14.007812326905688 C66.99818284052591 -13.780776870953341, 67.21805441840493 -13.553741415000994, 67.64792246884755 -13.10986736009568 M66.7783112626469 -14.007812326905688 C67.00026043140795 -13.778631587794242, 67.22220960016902 -13.549450848682799, 67.64792246884755 -13.10986736009568 M67.64792246884755 -13.10986736009568 C67.90655295054745 -12.806065279799679, 68.16518343224733 -12.502263199503675, 68.45821543400548 -12.158051136245305 M67.64792246884755 -13.10986736009568 C67.90389034081402 -12.809192932699357, 68.15985821278046 -12.508518505303034, 68.45821543400548 -12.158051136245305 M68.45821543400548 -12.158051136245305 C68.75210649571446 -11.7642638875818, 69.04599755742342 -11.370476638918296, 69.20586049051954 -11.156274872382312 M68.45821543400548 -12.158051136245305 C68.71685652061791 -11.811495642872382, 68.97549760723032 -11.464940149499457, 69.20586049051954 -11.156274872382312 M69.20586049051954 -11.156274872382312 C69.3592654024647 -10.920603732647848, 69.51267031440986 -10.684932592913386, 69.88778540448315 -10.108655082055241 M69.20586049051954 -11.156274872382312 C69.44594312164779 -10.787443479756039, 69.68602575277605 -10.418612087129768, 69.88778540448315 -10.108655082055241 M69.88778540448315 -10.108655082055241 C70.09359252829316 -9.74322369349945, 70.29939965210318 -9.37779230494366, 70.50118800015241 -9.019496659696287 M69.88778540448315 -10.108655082055241 C70.03587069593104 -9.84571465182773, 70.18395598737892 -9.58277422160022, 70.50118800015241 -9.019496659696287 M70.50118800015241 -9.019496659696287 C70.69068750294753 -8.62599688750241, 70.88018700574264 -8.232497115308531, 71.04354767468725 -7.893275190886684 M70.50118800015241 -9.019496659696287 C70.68530831345456 -8.637166889580763, 70.86942862675672 -8.25483711946524, 71.04354767468725 -7.893275190886684 M71.04354767468725 -7.893275190886684 C71.15317919193383 -7.622483223706416, 71.26281070918043 -7.351691256526148, 71.51263575584923 -6.734618561215508 M71.04354767468725 -7.893275190886684 C71.1436669337872 -7.645978685235618, 71.24378619288714 -7.398682179584552, 71.51263575584923 -6.734618561215508 M71.51263575584923 -6.734618561215508 C71.61058771587444 -6.439602864144988, 71.70853967589966 -6.1445871670744685, 71.9065246600938 -5.548287939305138 M71.51263575584923 -6.734618561215508 C71.60654797226424 -6.4517699282532055, 71.70046018867924 -6.168921295290902, 71.9065246600938 -5.548287939305138 M71.9065246600938 -5.548287939305138 C72.00499611016897 -5.172773622372038, 72.10346756024416 -4.797259305438938, 72.22359581342447 -4.339158212148133 M71.9065246600938 -5.548287939305138 C72.02615335469184 -5.09209187939857, 72.14578204928989 -4.635895819492003, 72.22359581342447 -4.339158212148133 M72.22359581342447 -4.339158212148133 C72.28881089181652 -4.0042925678166235, 72.35402597020858 -3.669426923485113, 72.46254630246068 -3.1121979531509023 M72.22359581342447 -4.339158212148133 C72.27836781848931 -4.05791554220749, 72.33313982355416 -3.7766728722668472, 72.46254630246068 -3.1121979531509023 M72.46254630246068 -3.1121979531509023 C72.5020099939885 -2.8061253546485214, 72.54147368551631 -2.5000527561461405, 72.62239422838827 -1.872449005199798 M72.46254630246068 -3.1121979531509023 C72.52042650903259 -2.663290500718728, 72.57830671560451 -2.214383048286554, 72.62239422838827 -1.872449005199798 M72.62239422838827 -1.872449005199798 C72.64307205102627 -1.5503752267749844, 72.66374987366427 -1.2283014483501709, 72.70248274179232 -0.6250057626472757 M72.62239422838827 -1.872449005199798 C72.64771961492417 -1.4779856676190612, 72.67304500146008 -1.0835223300383243, 72.70248274179232 -0.6250057626472757 M72.70248274179232 -0.6250057626472757 C72.70248274179232 -0.36212759636448816, 72.70248274179232 -0.09924943008170062, 72.70248274179232 0.625005762647271 M72.70248274179232 -0.6250057626472757 C72.70248274179232 -0.18521980373359204, 72.70248274179232 0.2545661551800916, 72.70248274179232 0.625005762647271 M72.70248274179232 0.625005762647271 C72.68061451614703 0.9656210287866462, 72.65874629050175 1.3062362949260216, 72.62239422838827 1.8724490051997846 M72.70248274179232 0.625005762647271 C72.68150479850071 0.9517541625052834, 72.66052685520908 1.2785025623632957, 72.62239422838827 1.8724490051997846 M72.62239422838827 1.8724490051997846 C72.57294305009177 2.2559825788278296, 72.52349187179526 2.639516152455875, 72.46254630246068 3.1121979531508885 M72.62239422838827 1.8724490051997846 C72.56133023584444 2.346049272920505, 72.50026624330062 2.819649540641226, 72.46254630246068 3.1121979531508885 M72.46254630246068 3.1121979531508885 C72.38053594792213 3.533303790811781, 72.29852559338359 3.954409628472674, 72.22359581342447 4.339158212148129 M72.46254630246068 3.1121979531508885 C72.38384999467543 3.516286861157586, 72.3051536868902 3.9203757691642833, 72.22359581342447 4.339158212148129 M72.22359581342447 4.339158212148129 C72.11581939041247 4.750156423690111, 72.00804296740046 5.161154635232094, 71.9065246600938 5.548287939305125 M72.22359581342447 4.339158212148129 C72.1003907183224 4.808992637198317, 71.97718562322032 5.278827062248506, 71.9065246600938 5.548287939305125 M71.9065246600938 5.548287939305125 C71.81779324839695 5.815532813905467, 71.7290618367001 6.082777688505808, 71.51263575584923 6.734618561215495 M71.9065246600938 5.548287939305125 C71.77520337728859 5.943806719909405, 71.64388209448339 6.339325500513686, 71.51263575584923 6.734618561215495 M71.51263575584923 6.734618561215495 C71.35442107448175 7.125411883065933, 71.19620639311428 7.516205204916372, 71.04354767468725 7.893275190886679 M71.51263575584923 6.734618561215495 C71.35602857720974 7.12144132024887, 71.19942139857024 7.508264079282246, 71.04354767468725 7.893275190886679 M71.04354767468725 7.893275190886679 C70.83819129399389 8.319702109319099, 70.63283491330053 8.74612902775152, 70.50118800015241 9.019496659696284 M71.04354767468725 7.893275190886679 C70.90665992886665 8.177525524011724, 70.76977218304603 8.461775857136768, 70.50118800015241 9.019496659696284 M70.50118800015241 9.019496659696284 C70.31025148065557 9.358523784482086, 70.11931496115871 9.69755090926789, 69.88778540448315 10.108655082055236 M70.50118800015241 9.019496659696284 C70.32824597421569 9.32657273902601, 70.15530394827898 9.63364881835574, 69.88778540448315 10.108655082055236 M69.88778540448315 10.108655082055236 C69.67007302810893 10.443119756124837, 69.4523606517347 10.777584430194436, 69.20586049051956 11.156274872382301 M69.88778540448315 10.108655082055236 C69.73140661270352 10.348894899813994, 69.5750278209239 10.589134717572753, 69.20586049051956 11.156274872382301 M69.20586049051956 11.156274872382301 C69.0167419005679 11.409676553859558, 68.82762331061622 11.663078235336814, 68.4582154340055 12.158051136245302 M69.20586049051956 11.156274872382301 C69.04427429468531 11.372785653994923, 68.88268809885105 11.589296435607546, 68.4582154340055 12.158051136245302 M68.4582154340055 12.158051136245302 C68.14915720974176 12.52108851237664, 67.84009898547801 12.884125888507977, 67.64792246884757 13.10986736009567 M68.4582154340055 12.158051136245302 C68.2111990951663 12.44821058347369, 67.96418275632709 12.738370030702079, 67.64792246884757 13.10986736009567 M67.64792246884757 13.10986736009567 C67.30900050033014 13.459832118601021, 66.97007853181272 13.809796877106374, 66.7783112626469 14.007812326905684 M67.64792246884757 13.10986736009567 C67.44360896778313 13.320837824395102, 67.23929546671869 13.531808288694533, 66.7783112626469 14.007812326905684 M66.7783112626469 14.007812326905684 C66.56354528821831 14.202857102485439, 66.3487793137897 14.397901878065191, 65.8529552343808 14.848196188198111 M66.7783112626469 14.007812326905684 C66.5839094659136 14.184362895109171, 66.38950766918033 14.360913463312658, 65.8529552343808 14.848196188198111 M65.8529552343808 14.848196188198111 C65.61953704782769 15.034340980455404, 65.38611886127458 15.220485772712697, 64.87565687045762 15.627565626425152 M65.8529552343808 14.848196188198111 C65.64196622682458 15.016454307070905, 65.43097721926836 15.1847124259437, 64.87565687045762 15.627565626425152 M64.87565687045762 15.627565626425152 C64.60137408814631 15.818893421855241, 64.32709130583501 16.01022121728533, 63.850432099484614 16.34271804539089 M64.87565687045762 15.627565626425152 C64.54139268096927 15.860733854948684, 64.2071284914809 16.093902083472216, 63.850432099484614 16.34271804539089 M63.850432099484614 16.34271804539089 C63.45535016696485 16.58221903464352, 63.060268234445076 16.821720023896148, 62.78149378995569 16.990714730406093 M63.850432099484614 16.34271804539089 C63.540954659455146 16.53032508822806, 63.23147721942568 16.717932131065233, 62.78149378995569 16.990714730406093 M62.78149378995569 16.990714730406093 C62.38599874637665 17.197044241314615, 61.99050370279761 17.403373752223132, 61.673234438671294 17.56889292409717 M62.78149378995569 16.990714730406093 C62.436692425025534 17.17059738163434, 62.09189106009538 17.35048003286259, 61.673234438671294 17.56889292409717 M61.673234438671294 17.56889292409717 C61.3741986803677 17.701267183717576, 61.0751629220641 17.833641443337978, 60.53020812102671 18.07487676824742 M61.673234438671294 17.56889292409717 C61.32910524440182 17.721228710170415, 60.98497605013236 17.87356449624366, 60.53020812102671 18.07487676824742 M60.53020812102671 18.07487676824742 C60.12165503880787 18.225228079127245, 59.713101956589036 18.37557939000707, 59.357111777339526 18.506587066708033 M60.53020812102671 18.07487676824742 C60.28080067249028 18.16666101480601, 60.03139322395385 18.258445261364596, 59.357111777339526 18.506587066708033 M59.357111777339526 18.506587066708033 C58.951811793536166 18.626877974437843, 58.54651180973281 18.747168882167653, 58.15876591211432 18.86224982926107 M59.357111777339526 18.506587066708033 C58.88465608196562 18.646809437124457, 58.41220038659172 18.78703180754088, 58.15876591211432 18.86224982926107 M58.15876591211432 18.86224982926107 C57.69793072893322 18.967432452591545, 57.23709554575213 19.072615075922016, 56.94009478555567 19.140403561325773 M58.15876591211432 18.86224982926107 C57.74974046556483 18.95560721829551, 57.34071501901533 19.04896460732995, 56.94009478555567 19.140403561325773 M56.94009478555567 19.140403561325773 C56.578442142325 19.19887275602517, 56.21678949909433 19.25734195072457, 55.706106178726785 19.3399052695533 M56.94009478555567 19.140403561325773 C56.5820900033374 19.198282998146272, 56.224085221119125 19.25616243496677, 55.706106178726785 19.3399052695533 M55.706106178726785 19.3399052695533 C55.33825761692077 19.375391177908103, 54.97040905511476 19.410877086262907, 54.461870815502806 19.45993515863156 M55.706106178726785 19.3399052695533 C55.388523961526445 19.37054204409812, 55.07094174432611 19.401178818642936, 54.461870815502806 19.45993515863156 M54.461870815502806 19.45993515863156 C54.1959253482759 19.468463512134075, 53.929979881048986 19.476991865636595, 53.21250152587891 19.5 M54.461870815502806 19.45993515863156 C54.0810294840164 19.472147998869644, 53.70018815252999 19.484360839107733, 53.21250152587891 19.5 M53.21250152587891 19.5 C53.21250152587891 19.5, 53.21250152587891 19.5, 53.212501525878906 19.5 M53.21250152587891 19.5 C53.21250152587891 19.5, 53.212501525878906 19.5, 53.212501525878906 19.5 M53.212501525878906 19.5 C27.353161704491384 19.5, 1.4938218831038625 19.5, -53.2125015258789 19.5 M53.212501525878906 19.5 C11.161518239811507 19.5, -30.889465046255893 19.5, -53.2125015258789 19.5 M-53.2125015258789 19.5 C-53.56466001794292 19.488706962594428, -53.91681851000694 19.47741392518886, -54.4618708155028 19.45993515863156 M-53.2125015258789 19.5 C-53.642899714202535 19.486197967819713, -54.07329790252617 19.472395935639426, -54.4618708155028 19.45993515863156 M-54.4618708155028 19.45993515863156 C-54.792108994113576 19.428077478710495, -55.12234717272435 19.39621979878943, -55.70610617872678 19.3399052695533 M-54.4618708155028 19.45993515863156 C-54.873256231868865 19.420249302278073, -55.28464164823494 19.38056344592459, -55.70610617872678 19.3399052695533 M-55.70610617872678 19.3399052695533 C-56.16249628295154 19.266119656860358, -56.618886387176296 19.192334044167417, -56.940094785555665 19.140403561325773 M-55.70610617872678 19.3399052695533 C-56.05985982000206 19.282713124232373, -56.413613461277336 19.225520978911444, -56.940094785555665 19.140403561325773 M-56.940094785555665 19.140403561325773 C-57.211047536355146 19.078560364087732, -57.482000287154634 19.016717166849688, -58.15876591211429 18.862249829261074 M-56.940094785555665 19.140403561325773 C-57.384963381306896 19.038865207384443, -57.82983197705813 18.937326853443118, -58.15876591211429 18.862249829261074 M-58.15876591211429 18.862249829261074 C-58.400217635947456 18.790588225033353, -58.641669359780614 18.718926620805632, -59.3571117773395 18.506587066708043 M-58.15876591211429 18.862249829261074 C-58.5403283414899 18.74900410308446, -58.9218907708655 18.635758376907845, -59.3571117773395 18.506587066708043 M-59.3571117773395 18.506587066708043 C-59.61651688714176 18.41112358838626, -59.87592199694403 18.31566011006448, -60.5302081210267 18.074876768247425 M-59.3571117773395 18.506587066708043 C-59.7339632981889 18.367902223458195, -60.11081481903829 18.229217380208347, -60.5302081210267 18.074876768247425 M-60.5302081210267 18.074876768247425 C-60.91015354228376 17.9066862009374, -61.290098963540814 17.738495633627373, -61.67323443867129 17.568892924097174 M-60.5302081210267 18.074876768247425 C-60.92651729489215 17.899442453071142, -61.32282646875759 17.724008137894856, -61.67323443867129 17.568892924097174 M-61.67323443867129 17.568892924097174 C-61.96494849745762 17.416705886480116, -62.25666255624396 17.26451884886306, -62.78149378995569 16.990714730406097 M-61.67323443867129 17.568892924097174 C-61.94920559572467 17.42491894823039, -62.22517675277805 17.280944972363603, -62.78149378995569 16.990714730406097 M-62.78149378995569 16.990714730406097 C-63.091383270190356 16.802857906375113, -63.40127275042503 16.615001082344133, -63.85043209948459 16.3427180453909 M-62.78149378995569 16.990714730406097 C-63.01642284630391 16.848299355851424, -63.25135190265214 16.70588398129675, -63.85043209948459 16.3427180453909 M-63.85043209948459 16.3427180453909 C-64.21585288401003 16.08781632491676, -64.58127366853547 15.83291460444262, -64.87565687045762 15.627565626425156 M-63.85043209948459 16.3427180453909 C-64.10332510492724 16.166310832355872, -64.35621811036988 15.989903619320843, -64.87565687045762 15.627565626425156 M-64.87565687045762 15.627565626425156 C-65.10015714330868 15.448532633029597, -65.32465741615974 15.269499639634038, -65.85295523438077 14.848196188198125 M-64.87565687045762 15.627565626425156 C-65.1652872360585 15.396593117246171, -65.45491760165937 15.165620608067185, -65.85295523438077 14.848196188198125 M-65.85295523438077 14.848196188198125 C-66.17240174660265 14.55808331788978, -66.4918482588245 14.267970447581435, -66.77831126264688 14.007812326905697 M-65.85295523438077 14.848196188198125 C-66.20999339560089 14.523943576890094, -66.56703155682102 14.199690965582063, -66.77831126264688 14.007812326905697 M-66.77831126264688 14.007812326905697 C-66.98182929075237 13.797663253745927, -67.18534731885785 13.587514180586158, -67.64792246884755 13.109867360095677 M-66.77831126264688 14.007812326905697 C-67.06419827246745 13.712610517505933, -67.35008528228802 13.417408708106167, -67.64792246884755 13.109867360095677 M-67.64792246884755 13.109867360095677 C-67.91800268460369 12.792615770668881, -68.18808290035983 12.475364181242085, -68.45821543400548 12.158051136245307 M-67.64792246884755 13.109867360095677 C-67.85679601984386 12.864512601853681, -68.06566957084014 12.619157843611683, -68.45821543400548 12.158051136245307 M-68.45821543400548 12.158051136245307 C-68.70770175589952 11.823762193578801, -68.95718807779355 11.489473250912297, -69.20586049051954 11.156274872382316 M-68.45821543400548 12.158051136245307 C-68.72809209207328 11.796441000703789, -68.99796875014108 11.43483086516227, -69.20586049051954 11.156274872382316 M-69.20586049051954 11.156274872382316 C-69.42101203247407 10.82574432766171, -69.6361635744286 10.495213782941105, -69.88778540448315 10.108655082055249 M-69.20586049051954 11.156274872382316 C-69.38668836019112 10.878474705484853, -69.5675162298627 10.600674538587391, -69.88778540448315 10.108655082055249 M-69.88778540448315 10.108655082055249 C-70.05642259264677 9.809222678103747, -70.22505978081038 9.509790274152246, -70.50118800015241 9.019496659696289 M-69.88778540448315 10.108655082055249 C-70.02098996552836 9.872136895495043, -70.15419452657358 9.635618708934835, -70.50118800015241 9.019496659696289 M-70.50118800015241 9.019496659696289 C-70.68004715912969 8.648091789107054, -70.85890631810695 8.27668691851782, -71.04354767468725 7.893275190886686 M-70.50118800015241 9.019496659696289 C-70.68367346599624 8.64056168530811, -70.86615893184006 8.261626710919932, -71.04354767468725 7.893275190886686 M-71.04354767468725 7.893275190886686 C-71.20643799029627 7.490932962062402, -71.36932830590528 7.088590733238118, -71.51263575584923 6.73461856121551 M-71.04354767468725 7.893275190886686 C-71.22039200881181 7.456466266546389, -71.3972363429364 7.0196573422060915, -71.51263575584923 6.73461856121551 M-71.51263575584923 6.73461856121551 C-71.62342457904943 6.400940277538343, -71.73421340224962 6.067261993861177, -71.9065246600938 5.5482879393051325 M-71.51263575584923 6.73461856121551 C-71.65301636192075 6.31181454234022, -71.79339696799228 5.88901052346493, -71.9065246600938 5.5482879393051325 M-71.9065246600938 5.5482879393051325 C-71.98735025674507 5.240064909238597, -72.06817585339637 4.931841879172062, -72.22359581342447 4.339158212148136 M-71.9065246600938 5.5482879393051325 C-72.00490323177642 5.173127807936588, -72.10328180345905 4.797967676568042, -72.22359581342447 4.339158212148136 M-72.22359581342447 4.339158212148136 C-72.31334546513426 3.878312719213924, -72.40309511684406 3.417467226279712, -72.46254630246068 3.112197953150904 M-72.22359581342447 4.339158212148136 C-72.2918014127848 3.9889368746913143, -72.36000701214515 3.638715537234493, -72.46254630246068 3.112197953150904 M-72.46254630246068 3.112197953150904 C-72.52572128265987 2.622225282036859, -72.58889626285907 2.132252610922814, -72.62239422838827 1.872449005199809 M-72.46254630246068 3.112197953150904 C-72.5183539651743 2.6793647416135906, -72.57416162788792 2.246531530076277, -72.62239422838827 1.872449005199809 M-72.62239422838827 1.872449005199809 C-72.64162188524843 1.5729627293176311, -72.66084954210858 1.2734764534354535, -72.70248274179232 0.6250057626472781 M-72.62239422838827 1.872449005199809 C-72.65188375778278 1.413125781360585, -72.6813732871773 0.953802557521361, -72.70248274179232 0.6250057626472781 M-72.70248274179232 0.6250057626472781 C-72.70248274179232 0.20207484193062375, -72.70248274179232 -0.22085607878603064, -72.70248274179232 -0.6250057626472687 M-72.70248274179232 0.6250057626472781 C-72.70248274179232 0.143883008486773, -72.70248274179232 -0.33723974567373216, -72.70248274179232 -0.6250057626472687 M-72.70248274179232 -0.6250057626472687 C-72.67990811021966 -0.9766238713061137, -72.657333478647 -1.3282419799649587, -72.62239422838827 -1.8724490051997822 M-72.70248274179232 -0.6250057626472687 C-72.67510772358152 -1.0513937679974579, -72.64773270537073 -1.477781773347647, -72.62239422838827 -1.8724490051997822 M-72.62239422838827 -1.8724490051997822 C-72.58301254360602 -2.177885575577641, -72.54363085882378 -2.4833221459554995, -72.46254630246068 -3.112197953150895 M-72.62239422838827 -1.8724490051997822 C-72.5853068753497 -2.1600911916407437, -72.54821952231113 -2.447733378081706, -72.46254630246068 -3.112197953150895 M-72.46254630246068 -3.112197953150895 C-72.37249852449587 -3.574574261395603, -72.28245074653105 -4.036950569640311, -72.22359581342447 -4.339158212148126 M-72.46254630246068 -3.112197953150895 C-72.39318850481264 -3.468335585297829, -72.32383070716462 -3.8244732174447633, -72.22359581342447 -4.339158212148126 M-72.22359581342447 -4.339158212148126 C-72.09805835086513 -4.817886965167301, -71.97252088830581 -5.2966157181864775, -71.9065246600938 -5.548287939305123 M-72.22359581342447 -4.339158212148126 C-72.15194024301736 -4.612411957831094, -72.08028467261025 -4.885665703514063, -71.9065246600938 -5.548287939305123 M-71.9065246600938 -5.548287939305123 C-71.81202094950955 -5.83291805846338, -71.7175172389253 -6.117548177621638, -71.51263575584923 -6.734618561215485 M-71.9065246600938 -5.548287939305123 C-71.77259044202624 -5.95167646460488, -71.6386562239587 -6.355064989904638, -71.51263575584923 -6.734618561215485 M-71.51263575584923 -6.734618561215485 C-71.32835785328511 -7.189788543319737, -71.144079950721 -7.644958525423988, -71.04354767468725 -7.893275190886676 M-71.51263575584923 -6.734618561215485 C-71.33382640108935 -7.176281124516066, -71.15501704632949 -7.617943687816648, -71.04354767468725 -7.893275190886676 M-71.04354767468725 -7.893275190886676 C-70.87129366702106 -8.250964323450857, -70.69903965935487 -8.608653456015038, -70.50118800015241 -9.019496659696282 M-71.04354767468725 -7.893275190886676 C-70.89387470086943 -8.204074323507978, -70.74420172705162 -8.514873456129282, -70.50118800015241 -9.019496659696282 M-70.50118800015241 -9.019496659696282 C-70.31286196427835 -9.353888606469683, -70.1245359284043 -9.688280553243084, -69.88778540448315 -10.108655082055243 M-70.50118800015241 -9.019496659696282 C-70.37100442406096 -9.250650781563191, -70.24082084796952 -9.4818049034301, -69.88778540448315 -10.108655082055243 M-69.88778540448315 -10.108655082055243 C-69.71848036060238 -10.368753094226054, -69.54917531672162 -10.628851106396866, -69.20586049051954 -11.156274872382308 M-69.88778540448315 -10.108655082055243 C-69.66319344825048 -10.453688638213258, -69.43860149201781 -10.798722194371273, -69.20586049051954 -11.156274872382308 M-69.20586049051954 -11.156274872382308 C-68.93523349601658 -11.518890390389899, -68.6646065015136 -11.88150590839749, -68.4582154340055 -12.158051136245302 M-69.20586049051954 -11.156274872382308 C-69.00803957479611 -11.421336877595545, -68.81021865907267 -11.68639888280878, -68.4582154340055 -12.158051136245302 M-68.4582154340055 -12.158051136245302 C-68.17539263918574 -12.490270884113498, -67.892569844366 -12.822490631981694, -67.64792246884757 -13.10986736009567 M-68.4582154340055 -12.158051136245302 C-68.23200219337342 -12.423774080589773, -68.00578895274134 -12.689497024934244, -67.64792246884757 -13.10986736009567 M-67.64792246884757 -13.10986736009567 C-67.30812690313792 -13.460734179425652, -66.96833133742827 -13.811600998755633, -66.7783112626469 -14.007812326905677 M-67.64792246884757 -13.10986736009567 C-67.3800717911659 -13.386445175751597, -67.11222111348424 -13.663022991407525, -66.7783112626469 -14.007812326905677 M-66.7783112626469 -14.007812326905677 C-66.58939245428726 -14.179383390140135, -66.40047364592763 -14.350954453374593, -65.8529552343808 -14.848196188198107 M-66.7783112626469 -14.007812326905677 C-66.56879092173503 -14.198093156917402, -66.35927058082315 -14.388373986929125, -65.8529552343808 -14.848196188198107 M-65.8529552343808 -14.848196188198107 C-65.53875481546028 -15.098762661062926, -65.22455439653976 -15.349329133927743, -64.87565687045762 -15.627565626425149 M-65.8529552343808 -14.848196188198107 C-65.64773147669504 -15.011856673718949, -65.44250771900928 -15.17551715923979, -64.87565687045762 -15.627565626425149 M-64.87565687045762 -15.627565626425149 C-64.49344671483169 -15.89417888537883, -64.11123655920576 -16.16079214433251, -63.85043209948462 -16.342718045390885 M-64.87565687045762 -15.627565626425149 C-64.46977907850645 -15.910688403923855, -64.06390128655528 -16.19381118142256, -63.85043209948462 -16.342718045390885 M-63.85043209948462 -16.342718045390885 C-63.50482765465884 -16.55222549084143, -63.15922320983306 -16.761732936291974, -62.7814937899557 -16.99071473040609 M-63.85043209948462 -16.342718045390885 C-63.557042624686545 -16.520572469161408, -63.263653149888476 -16.69842689293193, -62.7814937899557 -16.99071473040609 M-62.7814937899557 -16.99071473040609 C-62.41971996124308 -17.179451905118267, -62.05794613253046 -17.36818907983044, -61.673234438671294 -17.56889292409717 M-62.7814937899557 -16.99071473040609 C-62.54724508225345 -17.112922131170894, -62.3129963745512 -17.2351295319357, -61.673234438671294 -17.56889292409717 M-61.673234438671294 -17.56889292409717 C-61.314395167166175 -17.7277404250037, -60.955555895661064 -17.886587925910227, -60.53020812102671 -18.07487676824742 M-61.673234438671294 -17.56889292409717 C-61.29567964517979 -17.73602523141084, -60.91812485168828 -17.90315753872451, -60.53020812102671 -18.07487676824742 M-60.53020812102671 -18.07487676824742 C-60.26943519938822 -18.17084361396885, -60.00866227774973 -18.266810459690277, -59.357111777339526 -18.506587066708033 M-60.53020812102671 -18.07487676824742 C-60.26330712460617 -18.173098802135947, -59.996406128185626 -18.27132083602447, -59.357111777339526 -18.506587066708033 M-59.357111777339526 -18.506587066708033 C-58.96305098896083 -18.62354224023154, -58.568990200582135 -18.74049741375505, -58.15876591211432 -18.862249829261067 M-59.357111777339526 -18.506587066708033 C-58.99689841479357 -18.613496501913147, -58.636685052247614 -18.720405937118265, -58.15876591211432 -18.862249829261067 M-58.15876591211432 -18.862249829261067 C-57.68638947524957 -18.970066668431116, -57.21401303838482 -19.077883507601168, -56.94009478555567 -19.140403561325773 M-58.15876591211432 -18.862249829261067 C-57.90225938959658 -18.92079576916425, -57.64575286707884 -18.979341709067434, -56.94009478555567 -19.140403561325773 M-56.94009478555567 -19.140403561325773 C-56.496990291971905 -19.212041259521726, -56.05388579838813 -19.283678957717683, -55.706106178726785 -19.3399052695533 M-56.94009478555567 -19.140403561325773 C-56.52387071100931 -19.207695441832524, -56.10764663646295 -19.27498732233927, -55.706106178726785 -19.3399052695533 M-55.706106178726785 -19.3399052695533 C-55.36219172998059 -19.373082282806205, -55.01827728123439 -19.406259296059112, -54.461870815502806 -19.45993515863156 M-55.706106178726785 -19.3399052695533 C-55.238884876240895 -19.384977546688287, -54.771663573755 -19.43004982382327, -54.461870815502806 -19.45993515863156 M-54.461870815502806 -19.45993515863156 C-53.97682817235119 -19.4754895321192, -53.491785529199575 -19.49104390560684, -53.21250152587891 -19.5 M-54.461870815502806 -19.45993515863156 C-54.10555212082936 -19.471361605637473, -53.749233426155904 -19.482788052643382, -53.21250152587891 -19.5 M-53.21250152587891 -19.5 C-53.21250152587891 -19.5, -53.212501525878906 -19.5, -53.212501525878906 -19.5 M-53.21250152587891 -19.5 C-53.21250152587891 -19.5, -53.212501525878906 -19.5, -53.212501525878906 -19.5" stroke="#999" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style=""></path></g><g class="label" style="" transform="translate(-60.337501525878906, -12)"><rect></rect><foreignobject width="120.67500305175781" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Message Channel</p></span></div></foreignobject></g></g><g class="node default  " id="mermaid-1786653835631-flowchart-CAL-5" data-look="classic" transform="translate(720.061222076416, 70)"><rect class="basic label-container" style="" x="-68.4312515258789" y="-27" width="136.8625030517578" height="54"></rect><g class="label" style="" transform="translate(-38.431251525878906, -12)"><rect></rect><foreignobject width="76.86250305175781" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Calendário</p></span></div></foreignobject></g></g></g></g><g class="root" transform="translate(867.9924926757812, 0)"><g class="clusters"><g class="cluster " id="mermaid-1786653835631-A" data-look="classic"><rect style="" x="8" y="8" width="439.75" height="124"></rect><g class="cluster-label " transform="translate(105.46875, 8)"><foreignobject width="244.8125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5;"><span class="nodeLabel "><p>Cenário A — Record Page de Conta</p></span></div></foreignobject></g></g></g><g class="edgePaths"><path d="M238.188,70L244.438,70C250.688,70,263.188,70,275.021,70C286.854,70,298.021,70,303.604,70L309.188,70" id="mermaid-1786653835631-L_F1_S1_0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F1_S1_0" data-points="W3sieCI6MjM4LjE4NzUsInkiOjcwfSx7IngiOjI3NS42ODc1LCJ5Ijo3MH0seyJ4IjozMTMuMTg3NSwieSI6NzB9XQ==" data-look="classic" marker-end="url(#mermaid-1786653835631_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_F1_S1_0" transform="translate(0, 0)"><foreignobject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel "></span></div></foreignobject></g></g></g><g class="nodes"><g class="node default  " id="mermaid-1786653835631-flowchart-F1-0" data-look="classic" transform="translate(141.84375, 70)"><rect class="basic label-container" style="" x="-96.34375" y="-27" width="192.6875" height="54"></rect><g class="label" style="" transform="translate(-66.34375, -12)"><rect></rect><foreignobject width="132.6875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Criar compromisso</p></span></div></foreignobject></g></g><g class="node default  " id="mermaid-1786653835631-flowchart-S1-1" data-look="classic" transform="translate(361.71875, 70)"><rect class="basic label-container" style="" x="-48.53125" y="-27" width="97.0625" height="54"></rect><g class="label" style="" transform="translate(-18.53125, -12)"><rect></rect><foreignobject width="37.0625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel "><p>Salva</p></span></div></foreignobject></g></g></g></g></g></g></g><defs><filter id="mermaid-1786653835631-drop-shadow" height="130%" width="130%"><fedropshadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></fedropshadow></filter></defs><defs><filter id="mermaid-1786653835631-drop-shadow-small" height="150%" width="150%"><fedropshadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></fedropshadow></filter></defs><lineargradient id="mermaid-1786653835631-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></lineargradient></svg></div>
+        <div class="callout warn">
+          <span class="tag">Regra</span>
+          <p>
+            Nenhum dos dois pode depender da existência do outro para funcionar. É exatamente esse
+            par de cenários que justifica o Message Channel — e é por isso que ele é requisito.
+            <code>@api</code> e <code>CustomEvent</code> não resolvem: não existe hierarquia entre
+            eles, e um pode estar sozinho na página.
+          </p>
+        </div>
+        <p>Aproveite para pensar onde mais isso se aplica na sua solução.</p>
+      </section>
+
+      <!-- ===================== 5. RESTRIÇÕES ===================== -->
+      <section id="restricoes">
+        <h2><span class="section-num">5.</span>Restrições</h2>
+        <div class="scope">
+          <div class="scope-col out">
+            <h4>Proibido</h4>
+            <ul>
+              <li><code>&lt;table&gt;</code>, <code>&lt;select&gt;</code>, <code>&lt;input&gt;</code> HTML puro</li>
+              <li><code>window.alert</code>, <code>confirm</code>, <code>prompt</code>, <code>location.href</code></li>
+              <li>Modal implementado manualmente com overlay em CSS</li>
+              <li>jQuery, Bootstrap ou qualquer biblioteca de UI que duplique o SLDS</li>
+              <li>Copiar e adaptar os componentes existentes citados na <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#contexto">seção 8</a></li>
+              <li><code>catch (e) {}</code> vazio e <code>console.log</code> residual</li>
+            </ul>
+          </div>
+          <div class="scope-col in">
+            <h4>Permitido</h4>
+            <ul>
+              <li>Qualquer biblioteca de calendário, desde que justificada no PR</li>
+              <li><code>lightning/uiRecordApi</code> no lugar de Apex onde não houver regra de negócio</li>
+              <li>Bibliotecas utilitárias pequenas (datas, por exemplo), se justificadas</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 6. INVESTIGAÇÃO ===================== -->
+      <section id="investigacao">
+        <h2><span class="section-num">6.</span>Investigação exigida</h2>
+        <p>
+          Os pontos abaixo <strong>não estão respondidos neste enunciado de propósito</strong>. São
+          parte do desafio e serão perguntados na arguição.
+        </p>
+        <ol>
+          <li>
+            Compromissos são gravados em UTC. Como garantir que o horário exibido é o correto para
+            o fuso do <em>usuário</em> — e não o do navegador?
+          </li>
+          <li>
+            Convidado não é um campo do <code>Event</code>. Onde ele vive, e o que a plataforma faz
+            por baixo quando você cria um compromisso com convidados?
+          </li>
+          <li>
+            Qual é exatamente a condição de sobreposição entre dois intervalos? O que acontece com
+            compromissos que apenas encostam, com eventos de dia inteiro e com
+            <code>ShowAs = 'Free'</code>?
+          </li>
+          <li>Quantas queries são necessárias para montar a agenda de cinco pessoas em uma semana?</li>
+          <li>
+            Um compromisso privado, ou de um usuário sem compartilhamento, deve aparecer? Quem
+            garante isso?
+          </li>
+        </ol>
+      </section>
+
+      <!-- ===================== 7. ENTREGÁVEIS ===================== -->
+      <section id="entregaveis">
+        <h2><span class="section-num">7.</span>Entregáveis</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Item</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num-cell">1</td><td>Branch <code>desafio/agenda-&lt;seu-nome&gt;</code> a partir de <code>main</code>, com commits em Conventional Commits.</td></tr>
+              <tr><td class="num-cell">2</td><td>Pull Request aberto contendo o <strong>README de decisões</strong> (7.1).</td></tr>
+              <tr><td class="num-cell">3</td><td>Demonstração de 5 minutos, ao vivo ou gravada, cobrindo RF01 a RF06.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.1 README de decisões</h3>
+        <p>Documento curto (1 página) respondendo:</p>
+        <ul class="checklist">
+          <li>Qual biblioteca você escolheu e por quê.</li>
+          <li>Quais são seus componentes, e a responsabilidade de cada um em uma frase.</li>
+          <li>Por que cada mecanismo de comunicação foi usado onde foi usado.</li>
+          <li>Onde mora a regra de conflito, e o que motivou essa escolha.</li>
+          <li>O que ficou fora do escopo, e por que você cortou justamente isso.</li>
+        </ul>
+      </section>
+
+      <!-- ===================== 8. CONTEXTO ===================== -->
+      <section id="contexto">
+        <h2><span class="section-num">8.</span>Contexto do repositório</h2>
+        <p>
+          Já existe um calendário em produção. Você <strong>não vai alterá-lo</strong>, mas deve
+          lê-lo antes de começar:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Componente</th><th>Tamanho</th><th>Observação</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>customCalendar</code></td>
+                <td>323 linhas JS</td>
+                <td>15 chamadas encadeadas de <code>loadScript</code>/<code>loadStyle</code>; jQuery, Bootstrap, moment, moment-timezone e 8 pacotes do FullCalendar v4.</td>
+              </tr>
+              <tr>
+                <td><code>calendarioVisitas</code></td>
+                <td>659 JS · 302 HTML · <strong>143 CSS</strong></td>
+                <td>Carrega biblioteca, consulta Apex, aplica regra de negócio e desenha tela — tudo no mesmo lugar.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Ele funciona e atende o negócio há anos. O problema é outro: trocar a biblioteca de
+          calendário hoje significa reescrever o componente inteiro.
+        </p>
+        <div class="callout decision">
+          <span class="tag">A pergunta central deste desafio</span>
+          <p>Na sua solução, quantos arquivos mudam se amanhã trocarmos a biblioteca?</p>
+        </div>
+      </section>
+
+      <!-- ===================== 9. PONTO DE PARTIDA ===================== -->
+      <section id="partida">
+        <h2><span class="section-num">9.</span>Ponto de partida</h2>
+
+        <h3>9.1 Carga da biblioteca</h3>
+        <p>
+          Sugestão — <strong>FullCalendar v6, bundle global</strong>: arquivo único, CSS embutido,
+          sem dependência de jQuery ou moment.
+        </p>
+        <p class="code-label">javascript</p>
+        <pre><code>import { loadScript } from 'lightning/platformResourceLoader';
+import FULLCALENDAR from '@salesforce/resourceUrl/fullCalendarV6';
+
+renderedCallback() {
+    if (this.isInicializado) return;
+    this.isInicializado = true;
+    this.inicializar();
+}
+
+async inicializar() {
+    await loadScript(this, FULLCALENDAR + '/index.global.min.js');
+    // FullCalendar disponível no escopo global
+}</code></pre>
+
+        <h3>9.2 Massa de teste</h3>
+        <details>
+          <summary>Script para Execute Anonymous — popula agendas (ajuste os usernames)</summary>
+          <p class="code-label">apex</p>
+          <pre><code>List&lt;String&gt; usernames = new List&lt;String&gt;{ 'usuario1@dominio.com', 'usuario2@dominio.com' };
+List&lt;User&gt; usuarios = [SELECT Id FROM User WHERE Username IN :usernames];
+
+List&lt;String&gt; assuntos = new List&lt;String&gt;{
+    'Daily', 'Alinhamento de sprint', 'Reuniao com cliente',
+    'Code review', '1:1', 'Planning', 'Retro'
+};
+
+List&lt;Event&gt; eventos = new List&lt;Event&gt;();
+Datetime baseSemana = Datetime.newInstance(Date.today().toStartOfWeek(), Time.newInstance(8, 0, 0, 0));
+
+for (User usuario : usuarios) {
+    for (Integer dia = 0; dia &lt; 5; dia++) {
+        Integer quantidade = 2 + Math.mod(Math.abs(Crypto.getRandomInteger()), 3);
+        for (Integer i = 0; i &lt; quantidade; i++) {
+            Integer horaInicio = Math.mod(Math.abs(Crypto.getRandomInteger()), 9);
+            Datetime inicio = baseSemana.addDays(dia).addHours(horaInicio);
+            eventos.add(new Event(
+                OwnerId       = usuario.Id,
+                Subject       = assuntos[Math.mod(Math.abs(Crypto.getRandomInteger()), assuntos.size())],
+                StartDateTime = inicio,
+                EndDateTime   = inicio.addMinutes(30 * (1 + Math.mod(Math.abs(Crypto.getRandomInteger()), 3))),
+                ShowAs        = 'Busy'
+            ));
+        }
+    }
+}
+insert eventos;
+System.debug('Eventos criados: ' + eventos.size());</code></pre>
+        </details>
+
+        <h3>9.3 Consulte antes de codar</h3>
+        <div class="callout note">
+          <span class="tag">Regra de ouro</span>
+          <p>
+            Se você está prestes a escrever mais de 20 linhas para algo que parece comum, o
+            componente base provavelmente já existe.
+          </p>
+        </div>
+        <p>
+          <code>lightning-record-picker</code> · <code>lightning-dual-listbox</code> ·
+          <code>LightningModal</code> · <code>LightningConfirm</code> ·
+          <code>lightning-record-edit-form</code> · <code>lightning-datatable</code> ·
+          <code>lightning-card</code> · <code>lightning-layout</code> ·
+          <code>lightning-tabset</code> · <code>lightning-badge</code> ·
+          <code>lightning-pill</code> · <code>lightning-avatar</code> ·
+          <code>lightning-spinner</code> · <code>lightning-illustration</code> ·
+          <code>ShowToastEvent</code> · <code>lightning-formatted-date-time</code> ·
+          <code>refreshApex</code> · <code>lightning/uiRecordApi</code>
+        </p>
+        <p>
+          Espaçamento, tipografia, cor e sombra saem das classes utilitárias do SLDS
+          (<code>slds-p-around_medium</code>, <code>slds-grid</code>,
+          <code>slds-text-heading_small</code>, <code>slds-theme_shade</code>,
+          <code>slds-box</code>), não do seu arquivo <code>.css</code>.
+        </p>
+      </section>
+
+      <!-- ===================== 10. O QUE VAMOS OLHAR ===================== -->
+      <section id="avaliacao">
+        <h2><span class="section-num">10.</span>O que vamos olhar juntos</h2>
+        <div class="callout decision">
+          <span class="tag">Sem nota</span>
+          <p>
+            Isto não é prova e não tem placar. É um exercício para você sair melhor do que entrou —
+            o valor está na conversa sobre o código.
+          </p>
+        </div>
+        <p>
+          No review vamos passar por estes cinco eixos. Estão em ordem de peso na conversa, então
+          use como guia de prioridade se o tempo apertar:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Eixo</th><th>O que vamos discutir</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Necessidade atendida</strong></td><td>RF01 a RF06 funcionando de ponta a ponta, sem manual.</td></tr>
+              <tr><td><strong>Arquitetura</strong></td><td>Decomposição real, RT03 respeitado, camadas no Apex.</td></tr>
+              <tr><td><strong>Comunicação entre componentes</strong></td><td>O mecanismo escolhido em cada ponto, e os dois cenários de <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#lms">4.2</a> funcionando.</td></tr>
+              <tr><td><strong>Interface</strong></td><td>Resolvida com componentes base; fluxo compreensível.</td></tr>
+              <tr><td><strong>Robustez</strong></td><td>Fuso horário, bordas do conflito, bulkificação, sharing, tratamento de erro.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Nenhum desses eixos é eliminatório. Uma entrega parcial e bem pensada rende uma conversa
+          melhor que uma entrega completa e apressada — e é a conversa que faz o exercício valer.
+        </p>
+      </section>
+
+      <!-- ===================== 11. DÚVIDAS ===================== -->
+      <section id="duvidas">
+        <h2><span class="section-num">11.</span>Dúvidas</h2>
+        <p>
+          Perguntas sobre <strong>a necessidade</strong> (o que o usuário precisa) serão respondidas.
+        </p>
+        <p>
+          Perguntas sobre <strong>como implementar</strong> serão devolvidas como pergunta. A
+          investigação da <a href="file:///C:/github/in-cury/Cury/docs/desafios/agenda-lwc/desafio-agenda-lwc.html#investigacao">seção 6</a> é parte avaliada do desafio.
+        </p>
+        <div class="callout note">
+          <span class="tag">Vale trazer</span>
+          <p>
+            Se você quiser validar uma decisão de arquitetura antes de investir dias nela, traga —
+            é conversa legítima e vale mais para você do que descobrir na entrega.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+
+    // Scrollspy: destaca a seção ativa na TOC
+    const links = [...document.querySelectorAll('.toc a')];
+    const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          const a = map.get(e.target.id);
+          if (a) a.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-10% 0px -80% 0px' });
+    document.querySelectorAll('.content section[id]').forEach(s => obs.observe(s));
+
+    links.forEach(a => a.addEventListener('click', () => document.querySelector('.sidebar').classList.remove('open')));
+  </script>
+
+
+<div class="mermaidTooltip" style="opacity: 0; position: absolute; text-align: center; max-width: 200px; padding: 2px; font-size: 12px; background: rgb(255, 255, 222); border: 1px solid rgb(51, 51, 51); border-radius: 2px; pointer-events: none; z-index: 100;"></div></body></html>
