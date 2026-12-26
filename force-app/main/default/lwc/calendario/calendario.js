@@ -4,7 +4,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import FULLCALENDAR from '@salesforce/resourceUrl/fullCalendarV6';
 
 export default class Calendario extends LightningElement {
-
+    isInicializado = false;
     calendario;
     _eventos = [];
 
