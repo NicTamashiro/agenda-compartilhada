@@ -1,10 +1,28 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import { loadScript } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import FULLCALENDAR from '@salesforce/resourceUrl/fullCalendarV6';
 
 export default class Calendario extends LightningElement {
-    isInicializado = false;
+
+    calendario;
+    _eventos = [];
+
+    @api
+    get eventos(){
+        return this._eventos;
+    }
+    set eventos(valor){
+        this._eventos = valor || [];
+        this.atualizarEventos();
+    }
+
+    atualizarEventos(){
+        if (!this.calendario) return;
+        this.calendario.removeAllEventSources();
+        this.calendario.addEventSource(this._eventos.map((evento) => ({
+            ...evento })));
+    }
 
     renderedCallback(){
         if(this.isInicializado) return;
@@ -16,13 +34,11 @@ export default class Calendario extends LightningElement {
         try {
             await loadScript(this, FULLCALENDAR);
 
-            const calendario = new window.FullCalendar.Calendar(this.refs.calendario, {
-                initialView: 'timeGridWeek',
-                events: [
-                    { title: 'Reuniao de mentira', start: '2026-12-23T14:00:00', end: '2026-12-23T15:00:00' }
-                ]
+            this.calendario = new window.FullCalendar.Calendar(this.refs.calendario, {
+                initialView: 'timeGridWeek'
             });
-            calendario.render();
+            this.calendario.render();
+            this.atualizarEventos();
 
         } catch (erro) {
             this.dispatchEvent(new ShowToastEvent({
