@@ -6,8 +6,13 @@ import buscarCompromissos from '@salesforce/apex/AgendaController.buscarCompromi
 export default class Agenda extends LightningElement {
     eventos = [];
     usuarioIds = [USUARIO_ID];
-    inicio = '2026-12-20T00:00:00.000Z';
-    fim = '2027-01-03T00:00:00.000Z';
+    inicio;
+    fim;
+
+    tratarPeriodo(evento){
+        this.inicio = evento.detail.inicio;
+        this.fim = evento.detail.fim;
+    }
 
     @wire(buscarCompromissos, { usuarioIds: '$usuarioIds', inicio: '$inicio', fim: '$fim' })
     receberCompromissos({ data, error }){

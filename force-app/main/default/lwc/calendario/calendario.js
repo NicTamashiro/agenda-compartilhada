@@ -28,6 +28,17 @@ export default class Calendario extends LightningElement {
         })));
     }
 
+    avisarPeriodo(periodo){
+        this.dispatchEvent(new CustomEvent('periodoalterado', {
+            detail: {
+                inicio: periodo.start.toISOString(),
+                fim: periodo.end.toISOString()
+            },
+            bubbles: true,
+            composed: true
+        }));
+    }
+
     renderedCallback(){
         if(this.isInicializado) return;
         this.isInicializado = true;
@@ -39,7 +50,8 @@ export default class Calendario extends LightningElement {
             await loadScript(this, FULLCALENDAR);
 
             this.calendario = new window.FullCalendar.Calendar(this.refs.calendario, {
-                initialView: 'timeGridWeek'
+                initialView: 'timeGridWeek',
+                datesSet: (periodo) => this.avisarPeriodo(periodo)
             });
             this.calendario.render();
             this.atualizarEventos();
