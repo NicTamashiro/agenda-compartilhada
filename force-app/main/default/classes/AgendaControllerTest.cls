@@ -31,7 +31,8 @@ private class AgendaControllerTest {
 
     @IsTest
     static void deveCriarCompromisso(){
-        Id novoId = AgendaController.criarCompromisso('Novo', INICIO, FIM);
+        Id novoId = AgendaController.criarCompromisso('Novo', INICIO, FIM, new List<Id>());
+
 
         Event gravado = [SELECT Subject, OwnerId, StartDateTime, EndDateTime From Event WHERE Id = :novoId];
 
@@ -44,10 +45,22 @@ private class AgendaControllerTest {
     @IsTest
     static void naoDeveCriarComFimAntesDoInicio(){
         try{
-            AgendaController.criarCompromisso('Invertido', FIM, INICIO);
+            AgendaController.criarCompromisso('Invertido', FIM, INICIO, new List<Id>());
             Assert.fail('Deveria ter recusado');
         } catch (AuraHandledException erro){
             Assert.areEqual(0, [SELECT COUNT() FROM Event WHERE Subject = 'Invertido'], 'Nao deveria gravar nada');
         }
+    }
+
+    @IsTest
+    static void deveConvidarPessoas(){
+        User convidado = [SELECT Id FROM User WHERE IsActive = true AND UserType = 'Standard' AND Id != :UserInfo.getUserId() LIMIT 1];
+
+        Id novoId = AgendaController.criarCompromisso('Com convidado', INICIO, FIM, new List<Id>{ convidado.Id });
+
+        List<EventRelation> convites = [SELECT RelationId FROM EventRelation WHERE EventId = :novoId];
+        
+        Assert.areEqual(1, convites.size(), 'Deveria criar um convite');
+        Assert.areEqual(convidado.Id, convites[0].RelationId, 'O convite deveria ser da pessoa escolhida');
     }
 }

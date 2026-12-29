@@ -4,6 +4,10 @@
             <lightning-input type="text" label="Titulo" name="titulo" required onchange={tratarMudanca}></lightning-input>
             <lightning-input type="datetime" label="Inicio" name="inicio" required onchange={tratarMudanca}></lightning-input>
             <lightning-input type="datetime" label="Fim" name="fim" required onchange={tratarMudanca}></lightning-input>
+            <c-seletor-pessoas rotulo="Convidar pessoa" onpessoaadicionada={adicionarConvidado}></c-seletor-pessoas>
+            <template for:each={convidadoIds} for:item="convidadoId">
+                <c-item-pessoa key={convidadoId} usuario-id={convidadoId} onpessoaalternada={removerConvidado}></c-item-pessoa>
+            </template>
             <lightning-button label="Salvar" variant="brand" class="slds-var-m-top_medium" onclick={salvar}></lightning-button>
         </div>
     </lightning-card>

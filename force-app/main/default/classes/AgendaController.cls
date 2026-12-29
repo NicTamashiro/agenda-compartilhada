@@ -27,7 +27,7 @@ public with sharing class AgendaController {
     }
 
     @AuraEnabled
-    public static Id criarCompromisso(String titulo, Datetime inicio, Datetime fim){
+    public static Id criarCompromisso(String titulo, Datetime inicio, Datetime fim, List<Id> convidadoIds){
         Event evento = new Event(
             Subject = titulo,
             StartDateTime = inicio,
@@ -37,6 +37,11 @@ public with sharing class AgendaController {
 
         try {
             insert evento;
+            List<EventRelation> convites = new List<EventRelation>();
+            for(Id convidadoId : convidadoIds){
+                convites.add(new EventRelation(EventId = evento.Id, RelationId = convidadoId));
+            }
+            insert convites;
         } catch (DmlException erro){
             throw new AuraHandledException(erro.getDmlMessage(0));
         }
