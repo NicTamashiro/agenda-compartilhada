@@ -5,6 +5,7 @@ public with sharing class AgendaController {
         @AuraEnabled public String inicio;
         @AuraEnabled public String fim;
         @AuraEnabled public String donoNome;
+        @AuraEnabled public String donoId;
     }
 
     @AuraEnabled(cacheable=true)
@@ -18,6 +19,7 @@ public with sharing class AgendaController {
             item.titulo = evento.Subject;
             item.fim = evento.EndDateTime.format('yyyy-MM-dd\'T\'HH:mm:ss');
             item.donoNome = evento.Owner.Name;
+            item.donoId = evento.OwnerId;
 
             compromissos.add(item);
         }

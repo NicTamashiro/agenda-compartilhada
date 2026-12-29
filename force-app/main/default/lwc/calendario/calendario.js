@@ -24,7 +24,8 @@ export default class Calendario extends LightningElement {
             id: evento.id,
             title: `${evento.donoNome}: ${evento.titulo}`,
             start: evento.inicio,
-            end: evento.fim
+            end: evento.fim,
+            color: evento.cor
         })));
     }
 
