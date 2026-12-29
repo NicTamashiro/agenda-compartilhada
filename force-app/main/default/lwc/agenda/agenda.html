@@ -1,4 +1,9 @@
 <template>
     <c-seletor-pessoas onpessoaadicionada={adicionarPessoa}></c-seletor-pessoas>
+
+    <template for:each={usuarioIds} for:item="usuarioId">
+        <c-item-pessoa key={usuarioId} usuario-id={usuarioId} onpessoaalternada={alternarPessoa}></c-item-pessoa>
+    </template>
+
     <c-calendario eventos={eventos} onperiodoalterado={tratarPeriodo}></c-calendario>
 </template>

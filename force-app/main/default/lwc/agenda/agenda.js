@@ -6,6 +6,7 @@ import buscarCompromissos from '@salesforce/apex/AgendaController.buscarCompromi
 export default class Agenda extends LightningElement {
     eventos = [];
     usuarioIds = [USUARIO_ID];
+    idsVisiveis = [USUARIO_ID];
     inicio;
     fim;
 
@@ -14,6 +15,17 @@ export default class Agenda extends LightningElement {
         if (this.usuarioIds.includes(usuarioId)) return;
 
         this.usuarioIds = [...this.usuarioIds, usuarioId];
+        this.idsVisiveis = [...this.idsVisiveis, usuarioId];
+    }
+
+    alternarPessoa(evento){
+        const { usuarioId, visivel } = evento.detail;
+
+        if(visivel){
+            this.idsVisiveis = [...this.idsVisiveis, usuarioId];
+        } else {
+            this.idsVisiveis = this.idsVisiveis.filter((id) => id !== usuarioId);
+        }
     }
 
     tratarPeriodo(evento){
@@ -21,7 +33,7 @@ export default class Agenda extends LightningElement {
         this.fim = evento.detail.fim;
     }
 
-    @wire(buscarCompromissos, { usuarioIds: '$usuarioIds', inicio: '$inicio', fim: '$fim' })
+    @wire(buscarCompromissos, { usuarioIds: '$idsVisiveis', inicio: '$inicio', fim: '$fim' })
     receberCompromissos({ data, error }){
         if(data){
             this.eventos = data;
