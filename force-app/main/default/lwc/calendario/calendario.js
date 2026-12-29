@@ -22,7 +22,7 @@ export default class Calendario extends LightningElement {
         this.calendario.removeAllEventSources();
         this.calendario.addEventSource(this._eventos.map((evento) => ({
             id: evento.id,
-            title: evento.titulo,
+            title: `${evento.donoNome}: ${evento.titulo}`,
             start: evento.inicio,
             end: evento.fim
         })));
