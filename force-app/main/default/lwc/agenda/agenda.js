@@ -9,6 +9,13 @@ export default class Agenda extends LightningElement {
     inicio;
     fim;
 
+    adicionarPessoa(evento){
+        const usuarioId = evento.detail.usuarioId;
+        if (this.usuarioIds.includes(usuarioId)) return;
+
+        this.usuarioIds = [...this.usuarioIds, usuarioId];
+    }
+
     tratarPeriodo(evento){
         this.inicio = evento.detail.inicio;
         this.fim = evento.detail.fim;
