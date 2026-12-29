@@ -25,4 +25,21 @@ public with sharing class AgendaController {
         }
         return compromissos;
     }
+
+    @AuraEnabled
+    public static Id criarCompromisso(String titulo, Datetime inicio, Datetime fim){
+        Event evento = new Event(
+            Subject = titulo,
+            StartDateTime = inicio,
+            EndDateTime = fim,
+            OwnerId = UserInfo.getUserId()
+        );
+
+        try {
+            insert evento;
+        } catch (DmlException erro){
+            throw new AuraHandledException(erro.getDmlMessage(0));
+        }
+        return evento.Id;
+    }
 }
