@@ -28,4 +28,26 @@ private class AgendaControllerTest {
         Assert.areEqual('Teste', compromissos[0].titulo, 'Deveria trazer \'Teste\'');
         Assert.areEqual('2026-12-23T15:00:00', compromissos[0].fim, 'Deveria vir no fuso do usuario');
     }
+
+    @IsTest
+    static void deveCriarCompromisso(){
+        Id novoId = AgendaController.criarCompromisso('Novo', INICIO, FIM);
+
+        Event gravado = [SELECT Subject, OwnerId, StartDateTime, EndDateTime From Event WHERE Id = :novoId];
+
+        Assert.areEqual('Novo', gravado.Subject, 'Deveria gravar o titulo');
+        Assert.areEqual(UserInfo.getUserId(), gravado.OwnerId, 'Deveria ser quem criou');
+        Assert.areEqual(INICIO, gravado.StartDateTime, 'Deveria gravar o inicio');
+        Assert.areEqual(FIM, gravado.EndDateTime, 'Deveria gravar o fim');
+    }
+
+    @IsTest
+    static void naoDeveCriarComFimAntesDoInicio(){
+        try{
+            AgendaController.criarCompromisso('Invertido', FIM, INICIO);
+            Assert.fail('Deveria ter recusado');
+        } catch (AuraHandledException erro){
+            Assert.areEqual(0, [SELECT COUNT() FROM Event WHERE Subject = 'Invertido'], 'Nao deveria gravar nada');
+        }
+    }
 }
