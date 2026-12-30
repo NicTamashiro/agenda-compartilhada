@@ -11,6 +11,7 @@ export default class NovoCompromisso extends LightningElement {
     convidadoIds = [];
     salvando = false;
     conflitos = [];
+    confirmado = false;
 
     get temConflitos(){
         return this.conflitos.length > 0;
@@ -32,11 +33,13 @@ export default class NovoCompromisso extends LightningElement {
         if(this.convidadoIds.includes(usuarioId)) return;
 
         this.convidadoIds = [...this.convidadoIds, usuarioId];
+        this.conflitos = [];
     }
 
     removerConvidado(evento){
         const usuarioId = evento.detail.usuarioId;
         this.convidadoIds = this.convidadoIds.filter((id) => id !== usuarioId);
+        this.conflitos = [];
     }
 
     camposValidos(){
@@ -49,12 +52,14 @@ export default class NovoCompromisso extends LightningElement {
         this.salvando = true;
 
         try{
-            this.conflitos = await buscarConflitos({
-                usuarioIds: [USUARIO_ID, ...this.convidadoIds],
-                inicio: this.inicio,
-                fim: this.fim
-            });
-            if(this.temConflitos) return;
+            if(!this.confirmado){
+                this.conflitos = await buscarConflitos({
+                    usuarioIds: [USUARIO_ID, ...this.convidadoIds],
+                    inicio: this.inicio,
+                    fim: this.fim
+                });
+                if(this.temConflitos) return;
+            }
 
             await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds });
             this.mostrarAviso('Compromisso criado', this.titulo, 'success');
@@ -66,11 +71,18 @@ export default class NovoCompromisso extends LightningElement {
         }
     }
 
+    async confirmar(){
+        this.confirmado = true;
+        await this.salvar();
+        this.confirmado = false;
+    }
+
     limpar(){
         this.titulo = '';
         this.inicio = null;
         this.fim = null;
         this.convidadoIds = [];
+        this.conflitos = [];
     }
 
     mostrarAviso(title, message, variant){

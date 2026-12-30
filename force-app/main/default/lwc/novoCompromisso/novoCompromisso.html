@@ -18,6 +18,7 @@
                             <li key={conflito.id}>{conflito.donoNome}: {conflito.titulo}</li>
                         </template>
                     </ul>
+                    <lightning-button label="Salvar mesmo assim" variant="destructive-text" onclick={confirmar} disabled={salvando}></lightning-button>
                 </div>
             </template>
 
