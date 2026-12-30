@@ -2,6 +2,7 @@ import { LightningElement } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent'
 import criarCompromisso from '@salesforce/apex/AgendaController.criarCompromisso';
 import USUARIO_ID from '@salesforce/user/Id';
+import buscarConflitos from '@salesforce/apex/AgendaController.buscarConflitos';
 
 export default class NovoCompromisso extends LightningElement {
     titulo;
@@ -9,9 +10,15 @@ export default class NovoCompromisso extends LightningElement {
     fim;
     convidadoIds = [];
     salvando = false;
+    conflitos = [];
+
+    get temConflitos(){
+        return this.conflitos.length > 0;
+    }
 
     tratarMudanca(evento){
         this[evento.target.name] = evento.target.value;
+        this.conflitos = [];
     }
 
     adicionarConvidado(evento){
@@ -32,11 +39,23 @@ export default class NovoCompromisso extends LightningElement {
         this.convidadoIds = this.convidadoIds.filter((id) => id !== usuarioId);
     }
 
+    camposValidos(){
+        const campos = [...this.template.querySelectorAll('lightning-input')];
+        return campos.every((campo) => campo.reportValidity());
+    }
+
     async salvar(){
-        if(this.salvando) return;
+        if(this.salvando || !this.camposValidos()) return;
         this.salvando = true;
 
         try{
+            this.conflitos = await buscarConflitos({
+                usuarioIds: [USUARIO_ID, ...this.convidadoIds],
+                inicio: this.inicio,
+                fim: this.fim
+            });
+            if(this.temConflitos) return;
+
             await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds });
             this.mostrarAviso('Compromisso criado', this.titulo, 'success');
             this.limpar();

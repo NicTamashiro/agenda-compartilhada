@@ -9,6 +9,18 @@
             <template for:each={convidadoIds} for:item="convidadoId">
                 <c-item-pessoa key={convidadoId} usuario-id={convidadoId} onpessoaalternada={removerConvidado}></c-item-pessoa>
             </template>
+
+            <template lwc:if={temConflitos}>
+                <div class="slds-var-m-top_medium slds-text-color_error" role="alert">
+                    <p>Conflito de horario:</p>
+                    <ul class="slds-list_dotted">
+                        <template for:each={conflitos} for:item="conflito">
+                            <li key={conflito.id}>{conflito.donoNome}: {conflito.titulo}</li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+
             <lightning-button label="Salvar" variant="brand" class="slds-var-m-top_medium" onclick={salvar} disabled={salvando}></lightning-button>
         </div>
     </lightning-card>
