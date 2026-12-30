@@ -8,6 +8,7 @@ export default class NovoCompromisso extends LightningElement {
     inicio;
     fim;
     convidadoIds = [];
+    salvando = false;
 
     tratarMudanca(evento){
         this[evento.target.name] = evento.target.value;
@@ -32,12 +33,25 @@ export default class NovoCompromisso extends LightningElement {
     }
 
     async salvar(){
+        if(this.salvando) return;
+        this.salvando = true;
+
         try{
             await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds });
             this.mostrarAviso('Compromisso criado', this.titulo, 'success');
+            this.limpar();
         } catch (erro){
             this.mostrarAviso('Erro ao criar compromisso', erro.body?.message, 'error');
+        } finally {
+            this.salvando = false;
         }
+    }
+
+    limpar(){
+        this.titulo = '';
+        this.inicio = null;
+        this.fim = null;
+        this.convidadoIds = [];
     }
 
     mostrarAviso(title, message, variant){

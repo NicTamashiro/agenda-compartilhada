@@ -10,5 +10,7 @@ export default class SeletorPessoas extends LightningElement {
         this.dispatchEvent(new CustomEvent('pessoaadicionada', {
             detail: { usuarioId: usuarioId }
         }));
+
+        evento.target.clearSelection();
     }
 }
