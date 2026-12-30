@@ -63,4 +63,41 @@ private class AgendaControllerTest {
         Assert.areEqual(1, convites.size(), 'Deveria criar um convite');
         Assert.areEqual(convidado.Id, convites[0].RelationId, 'O convite deveria ser da pessoa escolhida');
     }
+
+    private static List<AgendaController.Compromisso> buscarConflitos(Integer horaInicio, Integer horaFim){
+        return AgendaController.buscarConflitos(
+            new List<Id>{ UserInfo.getUserId() },
+            Datetime.newInstance(2026, 12, 23, horaInicio, 0, 0),
+            Datetime.newInstance(2026, 12, 23, horaFim, 0, 0)
+        );
+    }
+
+    @IsTest
+    static void deveAcharConflitoQuandoHorariosSeCruzam(){
+        criarEvento(14, 16);
+
+        List<AgendaController.Compromisso> conflitos = buscarConflitos(15, 17);
+
+        Assert.areEqual(1, conflitos.size(), 'Deveria achar um conflito');
+        Assert.areEqual('Teste', conflitos[0].titulo, 'Deveria dizer qual eh o compromisso');
+    }
+
+    @IsTest
+    static void naoDeveAcharConflitoQuandoHorariosSeEncostam(){
+        criarEvento(14, 15);
+
+        List<AgendaController.Compromisso> conflitos = buscarConflitos(15, 16);
+
+        Assert.areEqual(0, conflitos.size(), 'Nao deveria achar conflito');
+    }
+
+    @IsTest
+    static void naoDeveAcharConflitoComEventoLivre(){
+        criarEvento(14, 15);
+        Event evento = [SELECT Id FROM Event WHERE Subject = 'Teste' LIMIT 1];
+        evento.ShowAs = 'Free';
+        update evento;
+
+        Assert.areEqual(0, buscarConflitos(14, 15).size(), 'Horario livre nao e conflito');
+    }
 }

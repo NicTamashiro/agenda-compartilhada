@@ -13,15 +13,7 @@ public with sharing class AgendaController {
         List<Compromisso> compromissos = new List<Compromisso>();
 
         for(Event evento : EventoSelector.buscarPorUsuarios(new Set<Id> (usuarioIds), inicio, fim)){
-            compromisso item = new Compromisso();
-            item.id = evento.Id;
-            item.inicio = evento.StartDateTime.format('yyyy-MM-dd\'T\'HH:mm:ss');
-            item.titulo = evento.Subject;
-            item.fim = evento.EndDateTime.format('yyyy-MM-dd\'T\'HH:mm:ss');
-            item.donoNome = evento.Owner.Name;
-            item.donoId = evento.OwnerId;
-
-            compromissos.add(item);
+            compromissos.add(converter(evento));
         }
         return compromissos;
     }
@@ -46,5 +38,27 @@ public with sharing class AgendaController {
             throw new AuraHandledException(erro.getDmlMessage(0));
         }
         return evento.Id;
+    }
+
+    @AuraEnabled
+    public static List<Compromisso> buscarConflitos(List<Id> usuarioIds, Datetime inicio, Datetime fim){
+        List<Compromisso> conflitos = new List<Compromisso>();
+
+        for(Event evento : EventoSelector.buscarPorUsuarios(new Set<Id>(usuarioIds), inicio, fim)){
+            if(evento.ShowAs == 'Free') continue;
+            conflitos.add(converter(evento));
+        }
+        return conflitos;
+    }
+
+    private static Compromisso converter(Event evento){
+        Compromisso item = new Compromisso();
+        item.id = evento.Id;
+        item.titulo = evento.Subject;
+        item.inicio = evento.StartDateTime.format('yyyy-MM-dd\'T\'HH:mm:ss');
+        item.fim = evento.EndDateTime.format('yyyy-MM-dd\'T\'HH:mm:ss');   
+        item.donoNome = evento.Owner.Name;
+        item.donoId = evento.OwnerId;
+        return item; 
     }
 }
