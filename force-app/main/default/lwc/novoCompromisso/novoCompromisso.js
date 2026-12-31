@@ -61,7 +61,7 @@ export default class NovoCompromisso extends LightningElement {
                 if(this.temConflitos) return;
             }
 
-            await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds });
+            await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds, confirmado: this.confirmado });
             this.mostrarAviso('Compromisso criado', this.titulo, 'success');
             this.limpar();
         } catch (erro){

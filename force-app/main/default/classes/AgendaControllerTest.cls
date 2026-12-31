@@ -31,7 +31,7 @@ private class AgendaControllerTest {
 
     @IsTest
     static void deveCriarCompromisso(){
-        Id novoId = AgendaController.criarCompromisso('Novo', INICIO, FIM, new List<Id>());
+        Id novoId = AgendaController.criarCompromisso('Novo', INICIO, FIM, new List<Id>(), false);
 
 
         Event gravado = [SELECT Subject, OwnerId, StartDateTime, EndDateTime From Event WHERE Id = :novoId];
@@ -45,7 +45,7 @@ private class AgendaControllerTest {
     @IsTest
     static void naoDeveCriarComFimAntesDoInicio(){
         try{
-            AgendaController.criarCompromisso('Invertido', FIM, INICIO, new List<Id>());
+            AgendaController.criarCompromisso('Invertido', FIM, INICIO, new List<Id>(), false);
             Assert.fail('Deveria ter recusado');
         } catch (AuraHandledException erro){
             Assert.areEqual(0, [SELECT COUNT() FROM Event WHERE Subject = 'Invertido'], 'Nao deveria gravar nada');
@@ -56,7 +56,7 @@ private class AgendaControllerTest {
     static void deveConvidarPessoas(){
         User convidado = [SELECT Id FROM User WHERE IsActive = true AND UserType = 'Standard' AND Id != :UserInfo.getUserId() LIMIT 1];
 
-        Id novoId = AgendaController.criarCompromisso('Com convidado', INICIO, FIM, new List<Id>{ convidado.Id });
+        Id novoId = AgendaController.criarCompromisso('Com convidado', INICIO, FIM, new List<Id>{ convidado.Id }, false);
 
         List<EventRelation> convites = [SELECT RelationId FROM EventRelation WHERE EventId = :novoId];
         
@@ -99,5 +99,26 @@ private class AgendaControllerTest {
         update evento;
 
         Assert.areEqual(0, buscarConflitos(14, 15).size(), 'Horario livre nao e conflito');
+    }
+
+    @IsTest
+    static void naoDeveCriarComConflitosSemConfirmar(){
+        criarEvento(14, 15);
+
+        try {
+            AgendaController.criarCompromisso('Sobreposto', INICIO, FIM, new List<Id>(), false);
+            Assert.fail('Deveria ter recusado');
+        } catch (AuraHandledException erro){
+            Assert.areEqual(0, [SELECT COUNT() FROM Event WHERE Subject = 'Sobreposto'], 'Nao deveria gravar');
+        }
+    }
+
+    @IsTest
+    static void deveCriarComConflitoConfirmado(){
+        criarEvento(14, 15);
+
+        AgendaController.criarCompromisso('Sobreposto', INICIO, FIM, new List<Id>(), true);
+
+        Assert.areEqual(1, [SELECT COUNT() FROM Event WHERE Subject = 'Sobreposto'], 'Deveria gravar');
     }
 }

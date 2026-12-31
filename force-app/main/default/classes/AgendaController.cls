@@ -19,7 +19,16 @@ public with sharing class AgendaController {
     }
 
     @AuraEnabled
-    public static Id criarCompromisso(String titulo, Datetime inicio, Datetime fim, List<Id> convidadoIds){
+    public static Id criarCompromisso(String titulo, Datetime inicio, Datetime fim, List<Id> convidadoIds, Boolean confirmado){
+        if(confirmado != true){
+            List<Id> participantes = new List<Id>{ UserInfo.getUserId() };
+            participantes.addAll(convidadoIds);
+
+            if(!buscarConflitos(participantes, inicio, fim).isEmpty()){
+                throw new AuraHandledException('Alguem ja tem compromisso nesse horario.');
+            }
+        }
+        
         Event evento = new Event(
             Subject = titulo,
             StartDateTime = inicio,
