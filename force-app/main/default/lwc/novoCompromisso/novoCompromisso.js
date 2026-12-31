@@ -1,8 +1,10 @@
-import { LightningElement } from 'lwc';
+import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent'
 import criarCompromisso from '@salesforce/apex/AgendaController.criarCompromisso';
 import USUARIO_ID from '@salesforce/user/Id';
 import buscarConflitos from '@salesforce/apex/AgendaController.buscarConflitos';
+import { publish, MessageContext } from 'lightning/messageService';
+import COMPROMISSO_SALVO from '@salesforce/messageChannel/CompromissoSalvo__c';
 
 export default class NovoCompromisso extends LightningElement {
     titulo;
@@ -12,6 +14,7 @@ export default class NovoCompromisso extends LightningElement {
     salvando = false;
     conflitos = [];
     confirmado = false;
+    @wire(MessageContext) contexto;
 
     get temConflitos(){
         return this.conflitos.length > 0;
@@ -63,6 +66,7 @@ export default class NovoCompromisso extends LightningElement {
 
             await criarCompromisso({ titulo: this.titulo, inicio: this.inicio, fim: this.fim, convidadoIds: this.convidadoIds, confirmado: this.confirmado });
             this.mostrarAviso('Compromisso criado', this.titulo, 'success');
+            publish(this.contexto, COMPROMISSO_SALVO, {});
             this.limpar();
         } catch (erro){
             this.mostrarAviso('Erro ao criar compromisso', erro.body?.message, 'error');

@@ -2,6 +2,9 @@ import { LightningElement, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import USUARIO_ID from '@salesforce/user/Id';
 import buscarCompromissos from '@salesforce/apex/AgendaController.buscarCompromissos';
+import { refreshApex } from '@salesforce/apex';
+import { subscribe, unsubscribe, MessageContext } from 'lightning/messageService';
+import COMPROMISSO_SALVO from '@salesforce/messageChannel/CompromissoSalvo__c';
 
 const CORES = ['#0176d3', '#2e844a', '#9050e9', '#ba0517', '#0b827c'];
 
@@ -11,6 +14,18 @@ export default class Agenda extends LightningElement {
     idsVisiveis = [USUARIO_ID];
     inicio;
     fim;
+    resposta;
+    inscricao;
+
+    @wire(MessageContext) contexto;
+
+    connectedCallback(){
+        this.inscricao = subscribe(this.contexto, COMPROMISSO_SALVO, () => refreshApex(this.resposta));
+    }
+
+    disconnectedCallback(){
+        unsubscribe(this.inscricao);
+    }
 
     adicionarPessoa(evento){
         const usuarioId = evento.detail.usuarioId;
@@ -41,7 +56,10 @@ export default class Agenda extends LightningElement {
     }
 
     @wire(buscarCompromissos, { usuarioIds: '$idsVisiveis', inicio: '$inicio', fim: '$fim' })
-    receberCompromissos({ data, error }){
+    receberCompromissos(resposta){
+        this.resposta = resposta;
+        const { data, error } = resposta;
+        
         if(data){
             this.eventos = data.map((compromisso) => ({
                 ...compromisso,
